@@ -11,7 +11,7 @@
 // Al publicar una versión nueva, actualizar APP_VERSION y que coincida con los ?v= de
 // index.html y app.js (lo comprueba tests/sw.test.js).
 
-const APP_VERSION = '3.10.0';
+const APP_VERSION = '3.11.0';
 const SHELL_CACHE = `torneo-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = 'torneo-runtime-v1';
 const V = `?v=${APP_VERSION}`;
@@ -33,6 +33,7 @@ const SHELL_FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/favicon-32.png',
+  'pa-dentro/',
 ];
 
 const FIREBASE_SDK = [
@@ -75,13 +76,17 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (req.mode === 'navigate') {
+    // Pa' Dentro (el juego de retos en /pa-dentro/) se guarda aparte para no pisar la página del torneo.
+    const isGame = url.pathname.includes('/pa-dentro');
+    const pageKey = isGame ? 'pa-dentro/' : 'index.html';
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
         const shell = await caches.open(SHELL_CACHE);
-        shell.put('index.html', fresh.clone());
+        shell.put(pageKey, fresh.clone());
         return fresh;
       } catch {
+        if (isGame) return (await caches.match('pa-dentro/')) || Response.error();
         return (await caches.match('index.html')) || (await caches.match('./')) || Response.error();
       }
     })());

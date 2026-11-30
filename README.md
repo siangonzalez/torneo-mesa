@@ -6,6 +6,7 @@ Aplicación web progresiva (PWA) para organizar el torneo de juegos de mesa de m
 - **Firebase** (autenticación con Google y Realtime Database) con reglas de seguridad por correo verificado y roles de administrador
 - **Pruebas automáticas** de las reglas de la base de datos (`npm test`)
 - JavaScript modular sin frameworks: puntajes, tabla, sincronización y textos en módulos separados
+- **Pa' Dentro** (`/pa-dentro/`): juego de fiesta con retos, trivia, dibujo y "¿qué prefieres?", enlazado desde la barra superior del torneo
 
 ---
 

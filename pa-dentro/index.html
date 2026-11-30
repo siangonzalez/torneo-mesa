@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c4122f">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>¡Pa' Dentro!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: recocha de tienda de barrio, ruidosa pero ordenada
+   IDEA: la baraja que se reparte sobre la mesa de la tienda, con letrero pintado
+   PICTURE: la carta grande en el centro, con franja de color por tipo
+   COLOUR and TYPE: rojo tienda dominante, crema de carta, amarillo bandera de acento; Bungee + Rubik
+   LAYOUT: una columna: letrero, carta, botones, reglas activas y marcador */
+:root{color-scheme:light dark;--bg:light-dark(#c4122f,#4a0812);--bg2:light-dark(#a50e27,#360510);--card:light-dark(#fff6e6,#fbeed6);--cink:#2a1410;--ink:#fff6e6;--acc:#ffc72c;--mut:light-dark(#ffd9d0,#e8b9b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background-image:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.06) 46px 92px)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font:400 clamp(34px,9vw,48px)/1.05 Bungee,sans-serif;margin:6px 0 2px;color:var(--acc);text-shadow:3px 3px 0 var(--bg2);text-align:center}
+.sub{text-align:center;color:var(--mut);margin:0 0 18px;font-size:15px}
+h2{font:400 20px/1.2 Bungee,sans-serif;margin:22px 0 10px;color:var(--acc)}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--bg2);color:var(--acc);font-weight:700;text-decoration:none;font-size:15px}
+.back:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel{background:var(--bg2);border-radius:18px;padding:16px}
+label{font-weight:500}
+input,textarea,select{font:16px Rubik,sans-serif;border:2px solid transparent;border-radius:12px;padding:11px 12px;background:var(--card);color:var(--cink);width:100%}
+input:focus,textarea:focus,button:focus-visible,select:focus{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>input{flex:1 1 180px}
+button{font:500 16px Rubik,sans-serif;min-height:44px;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--card);color:var(--cink)}
+button.pri{background:var(--acc);color:#2a1410;font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--cink);border-radius:999px;padding:6px 6px 6px 14px;font-weight:500}
+.chip button{min-height:30px;width:30px;padding:0;border-radius:50%;background:#e8d5bc;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{background:transparent;color:var(--ink);border:2px solid var(--mut);line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--acc);color:#2a1410;border-color:var(--acc);font-weight:700}
+.seg small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0}
+.start{width:100%;margin-top:20px;font-size:19px;min-height:56px}
+/* carta */
+.turn{text-align:center;font-size:15px;color:var(--mut);margin:4px 0 10px}
+.turn b{color:var(--acc);font-size:18px}
+.stage{perspective:1000px}
+.card{background:var(--card);color:var(--cink);border-radius:22px;min-height:360px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 0 var(--bg2),0 22px 40px rgba(0,0,0,.35);transform-origin:50% 100%}
+.card.in{animation:deal .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes deal{from{transform:translateY(40px) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.card.in{animation:none}}
+.ctop{display:flex;align-items:center;gap:10px;padding:14px 18px;color:#fff;font:400 18px Bungee,sans-serif}
+.ctop svg{width:30px;height:30px;flex:none}
+.cbody{flex:1;display:flex;align-items:center;padding:20px 22px;font-size:clamp(21px,5.6vw,26px);line-height:1.3;font-weight:500;text-wrap:balance}
+.cbody b{color:var(--hl,#c4122f)}
+.how{margin:0;padding:0 22px 14px;font-size:15px;line-height:1.4;color:#6b4a3a}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:0 22px 12px}
+.tbtn{background:#2a1410;color:#fff6e6;flex:1 1 140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tbtn .word{font:400 24px/1.1 Bungee,sans-serif;color:#ffc72c}.tbtn small{font-size:13px;opacity:.8}
+.tbtn.run{background:#e0661b;font:400 22px Bungee,sans-serif}.tbtn.done{background:#c4122f;font:400 20px Bungee,sans-serif}
+.alt{flex-basis:100%;font-size:14px;color:#6b4a3a}
+.cfoot{border-top:2px dashed #e2cfb4;padding:12px 18px;font-size:15px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cfoot span:last-child{font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:26px}
+.acts .wide{grid-column:1/-1}
+.banner{background:var(--acc);color:#2a1410;border-radius:14px;padding:12px 14px;margin-top:14px;font-weight:500}
+.rules{display:flex;flex-direction:column;gap:8px}
+.rule{background:var(--bg2);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.rule em{font-style:normal;color:var(--acc);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.15)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{display:flex;justify-content:space-between;gap:8px;margin-top:22px;flex-wrap:wrap}
+.foot{font-size:13px;color:var(--mut);text-align:center;margin-top:26px}
+.custom li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);color:var(--cink);border-radius:10px;padding:8px 8px 8px 12px;margin-top:6px;font-size:15px}
+.custom ul{list-style:none;padding:0;margin:8px 0 0}
+.custom li button{min-height:34px;padding:4px 10px;background:#e8d5bc}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Torneo de Mesa</a>
+  <h1>¡Pa' Dentro!</h1>
+  <p class="sub">Retos, yo nunca y chismes para la reunión</p>
+
+  <section id="setup">
+    <div class="panel">
+      <label for="pname">¿Quiénes juegan?</label>
+      <div class="row" style="margin-top:8px">
+        <input id="pname" placeholder="Nombre o apodo" maxlength="20" autocomplete="off">
+        <button id="padd" class="pri">Agregar</button>
+      </div>
+      <div class="chips" id="plist"></div>
+      <p class="hint" id="phint">Mínimo 3 jugadores.</p>
+    </div>
+
+    <h2>Modo</h2>
+    <div class="seg" id="mode">
+      <button data-m="s">Suave<small>Para todo público</small></button>
+      <button data-m="p">Picante<small>Chismes y pena</small></button>
+      <button data-m="z">Sin alcohol<small>Castigos en vez de tragos</small></button>
+    </div>
+    <p class="hint" id="mhint"></p>
+
+    <h2>Retos de la casa</h2>
+    <div class="panel custom">
+      <label for="ctext">Escribe retos propios del parche</label>
+      <textarea id="ctext" rows="2" maxlength="160" placeholder="Ej: {J}, cuenta otra vez la historia del paseo a Melgar." style="margin-top:8px"></textarea>
+      <p class="hint">Usa {J} para el jugador de turno y {O} para otro al azar.</p>
+      <div class="row" style="margin-top:10px">
+        <select id="clevel" style="flex:1 1 140px" aria-label="Nivel del reto"><option value="s">Suave</option><option value="p">Picante</option></select>
+        <button id="cadd">Agregar reto</button>
+      </div>
+      <ul id="clist"></ul>
+    </div>
+
+    <button class="pri start" id="go">Repartir cartas</button>
+  </section>
+
+  <section id="game" hidden>
+    <p class="turn" id="turn"></p>
+    <div class="stage"><div class="card" id="card"></div></div>
+    <div class="acts" id="acts"></div>
+    <div id="banner"></div>
+    <div id="rulesWrap" hidden><h2>Reglas activas</h2><div class="rules" id="rules"></div></div>
+    <h2>Marcador</h2>
+    <div class="panel"><table><thead><tr><th>Jugador</th><th class="n">Cumplidos</th><th class="n" id="thPay">Tragos</th><th class="n">Comodines</th></tr></thead><tbody id="score"></tbody></table></div>
+    <div class="bar"><button class="ghost" id="back">Cambiar jugadores o modo</button><button class="ghost" id="reset">Nueva partida</button></div>
+  </section>
+
+  <p class="foot">Solo para mayores de 18. Nadie está obligado a tomar: siempre se puede pagar con castigo o con un vaso de agua.</p>
+</div>
+
+<script>
+{
+const TYPES={
+  reto:{h:'El jugador de turno cumple el reto.',f:'Si no cumple',n:'Reto',c:'#c4122f',i:'<path d="M15 3l3.5 8H27l-7 5 2.7 9L15 20l-7.7 5L10 16 3 11h8.5z" fill="#ffc72c"/>'},
+  nunca:{h:'Lee la frase en voz alta. Toman todos los que SÍ lo han hecho.',f:'Cada uno que lo hizo',n:'Yo nunca',c:'#1d6f5f',i:'<circle cx="15" cy="15" r="11" fill="none" stroke="#fff" stroke-width="3"/><path d="M7 23L23 7" stroke="#fff" stroke-width="3"/>'},
+  probable:{h:'A la cuenta de 3 todos señalan a alguien. El más señalado toma; si hay empate, toman los empatados.',f:'El más señalado',n:'El más probable',c:'#d9631e',i:'<path d="M6 25V13l9-8 9 8v12" fill="none" stroke="#fff" stroke-width="3"/><circle cx="15" cy="16" r="3.5" fill="#ffc72c"/>'},
+  verdad:{h:'Responde con la verdad o paga.',f:'Si no responde',n:'Verdad o castigo',c:'#2b4fa3',i:'<path d="M5 6h20v14H13l-6 5v-5H5z" fill="#fff"/><circle cx="15" cy="13" r="2" fill="#2b4fa3"/>'},
+  regla:{h:'Esta regla queda activa unos turnos. Quien la rompa, paga.',f:'Cada vez que alguien la rompa',n:'Nueva regla',c:'#5b3a8c',i:'<rect x="7" y="4" width="16" height="22" rx="2" fill="#fff"/><path d="M11 10h8M11 15h8M11 20h5" stroke="#5b3a8c" stroke-width="2.4"/>'},
+  todos:{h:'Aplica a todo el grupo, no solo al de turno.',f:'Cada uno',n:'Todos',c:'#8a1c12',i:'<circle cx="9" cy="11" r="4" fill="#fff"/><circle cx="21" cy="11" r="4" fill="#fff"/><path d="M2 25c1-6 13-6 14 0M14 25c1-6 13-6 14 0" fill="#fff"/>'},
+  duelo:{h:'Se enfrentan los dos jugadores nombrados. Solo paga el que pierde.',f:'El que pierde',n:'Duelo',c:'#24252b',i:'<path d="M5 25L19 11M25 25L11 11M17 5l8 0 0 8M13 5L5 5l0 8" stroke="#ffc72c" stroke-width="3" fill="none"/>'},
+  historia:{h:'El jugador de turno cuenta la historia. Si el grupo siente que se la inventó o se queda corto, paga.',f:'Si no la cuenta',n:'Historia',c:'#0e7c86',i:'<path d="M5 7c4-2 7-2 10 0v18c-3-2-6-2-10 0zM25 7c-4-2-7-2-10 0v18c3-2 6-2 10 0z" fill="#fff"/>'},
+  chisme:{h:'Cuenta el chisme sin dar nombres si no quieres. El grupo decide si estuvo bueno; si no, paga.',f:'Si no suelta nada',n:'Chisme',c:'#b03a6f',i:'<path d="M4 8h14v10H9l-5 4zM14 13h12v9h-3v4l-4-4h-5z" fill="#fff"/>'},
+  dato:{h:'Suelta el dato. Si alguien del grupo ya lo sabía, paga quien lo contó.',f:'Si no se le ocurre',n:'Dato curioso',c:'#3d7a2a',i:'<circle cx="15" cy="12" r="8" fill="#ffc72c"/><rect x="11" y="20" width="8" height="6" rx="1.5" fill="#fff"/>'},
+  prefieres:{h:'A la cuenta de 3 todos votan: mano izquierda para la primera opción, derecha para la segunda. Toma la minoría; si hay empate, toman todos. El de turno explica su elección.',f:'La minoría',n:'¿Qué prefieres?',c:'#c2185b',i:'<path d="M15 4v22" stroke="#fff" stroke-width="2.5"/><circle cx="8" cy="15" r="5" fill="#fff"/><circle cx="22" cy="15" r="5" fill="#ffc72c"/>'},
+  dibujo:{h:'Toca "Ver palabra" (solo el de turno), luego inicia el minuto y dibuja. Sin letras, números ni señas.',f:'Si nadie adivina',n:'Dibuja y adivina',c:'#e0661b',i:'<path d="M6 24l3-8L21 4l5 5-12 12zM6 24l8-3" fill="#fff"/>'},
+  mimica:{h:'Toca "Ver palabra" (solo el de turno), inicia el minuto y actúala. Sin hablar ni hacer sonidos.',f:'Si nadie adivina',n:'Mímica',c:'#7b4fd0',i:'<circle cx="15" cy="7" r="4" fill="#fff"/><path d="M15 11v8M15 19l-5 7M15 19l5 7M6 13l9 2 9-6" stroke="#fff" stroke-width="2.6" fill="none"/>'},
+  maquillaje:{h:'Solo si la persona maquillada se deja. Al final el grupo vota el resultado.',f:'Si no lo hace',n:'Maquillaje',c:'#d63a7a',i:'<rect x="11" y="12" width="8" height="14" rx="2" fill="#fff"/><path d="M12 12V6l6-3v9" fill="#ffc72c"/>'},
+  trivia:{h:'Responde sin ayuda del celular. Luego toca "Ver respuesta" para confirmar.',f:'Si falla',n:'Trivia de cine',c:'#1b1b3a',i:'<rect x="3" y="8" width="24" height="16" rx="2" fill="#fff"/><path d="M3 8l5-5M11 8l5-5M19 8l5-5" stroke="#ffc72c" stroke-width="2.4"/><path d="M13 13v6l5-3z" fill="#1b1b3a"/>'},
+  cultura:{h:'Responde sin ayuda del celular. Luego toca "Ver respuesta" para confirmar.',f:'Si falla',n:'Cultura general',c:'#0b6e4f',i:'<circle cx="15" cy="15" r="11" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M4 15h22M15 4c-5 6-5 16 0 22M15 4c5 6 5 16 0 22" stroke="#fff" stroke-width="2" fill="none"/>'},
+  comodin:{h:'Guárdalo: en una carta tuya, toca "Usar comodín" para salvarte.',f:'',n:'Comodín',c:'#b8860b',i:'<rect x="6" y="4" width="18" height="22" rx="3" fill="#fff"/><path d="M15 9l2 4 4 .5-3 3 .8 4.5-3.8-2-3.8 2 .8-4.5-3-3 4-.5z" fill="#b8860b"/>'},
+  casa:{h:'Reto escrito por el parche. El jugador de turno lo cumple.',f:'Si no cumple',n:'Reto de la casa',c:'#0f5c8a',i:'<path d="M4 15L15 5l11 10M8 13v12h14V13" fill="none" stroke="#fff" stroke-width="3"/>'}
+};
+const C=[
+['reto','s',2,'{J}, imita a tu tía en la novena de diciembre. Si nadie se ríe, toma.'],
+['reto','s',1,'{J}, cuenta un chiste de Jaimito. Si no da risa, toma.'],
+['reto','s',2,'{J}, baila salsa caleña 15 segundos sin música. Si te niegas, toma.'],
+['reto','s',2,'{J}, habla con acento paisa hasta tu próximo turno. Si se te olvida, toma.'],
+['reto','s',2,'{J}, narra lo que está haciendo {O} como si fuera el gol de la final. Si te frenas, toma.'],
+['reto','s',2,'{J}, di 5 marcas de cerveza colombianas en 10 segundos o toma.'],
+['reto','s',2,'{J}, tararea una canción. Si nadie la adivina en 15 segundos, toma.'],
+['reto','s',2,'{J}, véndele a {O} su propio zapato como vendedor de Transmilenio. Si no lo convences, toma.'],
+['reto','s',2,'{J}, haz 10 sentadillas mientras dices departamentos de Colombia. Si te quedas callado, toma.'],
+['reto','s',1,'{J}, imita a alguien del grupo. Si adivinan quién es, el imitado toma.'],
+['reto','s',2,'{J}, cuenta cómo conociste a {O}, pero todo inventado. Si te ríes, toma.'],
+['reto','s',1,'{J}, dale a {O} un apodo nuevo. Todos lo usan hasta que acabe la ronda.'],
+['reto','p',3,'{J}, muestra la última foto de tu galería o toma.'],
+['reto','p',3,'{J}, lee en voz alta el último mensaje que mandaste o toma.'],
+['reto','p',3,'{J}, mándale a alguien "parcero, te extraño" sin explicar nada. Si no te atreves, toma.'],
+['reto','p',3,'{J}, deja que {O} publique una historia desde tu celular (nada que te meta en problemas) o toma.'],
+['reto','p',2,'{J}, cuenta tu peor despechada con canción de fondo incluida, o toma.'],
+['nunca','s',1,'Yo nunca he dejado en visto a mi mamá.'],
+['nunca','s',1,'Yo nunca me he colado en Transmilenio.'],
+['nunca','s',1,'Yo nunca he dicho "voy en camino" sin haber salido de la casa.'],
+['nunca','s',1,'Yo nunca me he quedado dormido en el bus y me pasé del paradero.'],
+['nunca','s',1,'Yo nunca he mandado un audio de más de 3 minutos.'],
+['nunca','s',1,'Yo nunca he llorado viendo una novela.'],
+['nunca','s',1,'Yo nunca me he comido la comida de otro de la nevera.'],
+['nunca','s',1,'Yo nunca me he hecho el que no estaba para no abrir la puerta.'],
+['nunca','p',1,'Yo nunca he stalkeado a mi ex en el último mes.'],
+['nunca','p',1,'Yo nunca le he escrito a alguien a las 2 a.m. y me arrepentí.'],
+['nunca','p',1,'Yo nunca he inventado una enfermedad para no ir a trabajar.'],
+['nunca','p',1,'Yo nunca he salido con alguien solo para darle celos a otra persona.'],
+['probable','s',2,'¿Quién es el más probable de llegar tarde a su propio matrimonio?'],
+['probable','s',2,'¿Quién es el más probable de terminar cantando vallenato a las 4 a.m.?'],
+['probable','s',2,'¿Quién es el más probable de volverse viral por algo vergonzoso?'],
+['probable','s',2,'¿Quién es el más probable de perder el celular esta noche?'],
+['probable','s',2,'¿Quién es el más probable de hacerse millonario con un emprendimiento raro?'],
+['probable','s',2,'¿Quién es el más probable de pedir domicilio a las 3 a.m.?'],
+['probable','p',2,'¿Quién es el más probable de volver con su ex?'],
+['probable','p',2,'¿Quién es el más probable de escribirle a su ex esta noche?'],
+['probable','p',2,'¿Quién es el más probable de tener un perfil secreto en redes?'],
+['verdad','s',2,'{J}, ¿cuál es la peor excusa que has dado para no ir a algo?'],
+['verdad','s',2,'{J}, ¿a quién de este grupo llamarías si te metes en un problema?'],
+['verdad','s',2,'{J}, ¿quién de aquí tiene el peor gusto musical? Sin anestesia.'],
+['verdad','s',2,'{J}, ¿cuál es tu canción de despecho de cabecera?'],
+['verdad','p',3,'{J}, ¿cuál es el chisme más grande que te has guardado?'],
+['verdad','p',3,'{J}, ¿qué es lo más vergonzoso que has buscado en Google?'],
+['verdad','p',3,'{J}, ¿cuál ha sido tu peor cita?'],
+['verdad','p',3,'{J}, del 1 al 10, ¿qué tanto te cae bien {O}? Explica.'],
+['regla','s',1,'Prohibido decir "parce". Quien lo diga, toma.',5],
+['regla','s',1,'Nadie puede señalar con el dedo, solo con la boca, a la colombiana. Quien falle, toma.',5],
+['regla','s',1,'{J} es el rey del brindis: cada vez que diga "¡salud!", todos toman.',4],
+['regla','s',1,'Prohibido decir nombres. Quien diga uno, toma.',5],
+['regla','s',1,'Antes de tomar hay que gritar "¡pa\' dentro!". Quien se olvide, toma.',6],
+['regla','s',1,'Quien quiera ir al baño le pide permiso a {J}. Si no, toma.',6],
+['todos','s',1,'Toman todos los que tengan menos del 20% de batería.'],
+['todos','s',1,'Toman todos los que llegaron en Transmilenio o en bus.'],
+['todos','s',1,'Toman los que no han pagado su parte de la vaca.'],
+['todos','s',1,'Toma quien tenga el cumpleaños más cercano.'],
+['todos','s',1,'¡Brindis por {J}! Todos toman.'],
+['todos','p',1,'Toman todos los que tienen a su ex todavía en seguidos.'],
+['duelo','s',2,'{J} contra {O}: el primero en decir 5 frutas tropicales gana. El que pierde toma.'],
+['duelo','s',1,'{J} contra {O}: concurso de miradas. El que se ría primero toma.'],
+['duelo','s',1,'{J} contra {O}: piedra, papel o tijera a tres. El que pierde toma.'],
+['duelo','s',2,'{J} contra {O}: quien tenga más apps de domicilios instaladas, toma.'],
+['historia','s',2,'{J}, cuenta la vez que más pena has pasado en público.'],
+['historia','s',2,'{J}, cuenta la peor experiencia que has tenido en un bus, taxi o Transmilenio.'],
+['historia','s',2,'{J}, cuenta tu historia más loca de un paseo o viaje.'],
+['historia','s',2,'{J}, cuenta cómo te metiste en el lío más grande de tu infancia.'],
+['historia','s',2,'{J}, cuenta la anécdota más chistosa que hayas vivido con {O}.'],
+['historia','s',2,'{J}, cuenta la vez que te tocó improvisar porque todo salió mal.'],
+['historia','s',2,'{J}, cuenta tu peor experiencia en un trabajo o con un jefe.'],
+['historia','s',2,'{J}, cuenta una historia familiar que siempre sale en las reuniones de diciembre.'],
+['historia','s',2,'{J}, cuenta la vez que más te asustaste en tu vida.'],
+['historia','s',2,'{J}, cuenta una historia que nadie te cree pero es verdad.'],
+['historia','p',3,'{J}, cuenta la noche de fiesta de la que menos te acuerdas (lo que sí te acuerdes).'],
+['historia','p',3,'{J}, cuenta tu primera cita y cómo terminó.'],
+['historia','p',3,'{J}, cuenta la vez que te pillaron en una mentira.'],
+['historia','p',3,'{J}, cuenta la vez que le mandaste un mensaje a la persona equivocada.'],
+['chisme','s',2,'{J}, cuenta un chisme de tu familia que se pueda contar.'],
+['chisme','s',2,'{J}, cuenta un chisme de tu trabajo o de tu universidad, sin nombres.'],
+['chisme','s',2,'{J}, cuenta un chisme de tu conjunto o de tu barrio.'],
+['chisme','s',2,'{J}, cuenta algo de ti que nadie en este grupo sabe.'],
+['chisme','s',2,'{J}, ¿qué es lo primero que pensaste de {O} cuando lo conociste?'],
+['chisme','p',3,'{J}, cuenta el chisme más jugoso que sepas, sin nombres.'],
+['chisme','p',3,'{J}, cuenta un secreto tuyo que ya prescribió.'],
+['chisme','p',3,'{J}, cuenta el chisme de un ex: tuyo o de alguien más, sin nombres.'],
+['chisme','p',3,'{J}, ¿cuál es el rumor más loco que han dicho sobre ti? ¿Era verdad?'],
+['dato','s',1,'{J}, suelta un dato curioso de Colombia.'],
+['dato','s',1,'{J}, suelta un dato curioso de animales.'],
+['dato','s',1,'{J}, suelta un dato curioso de tu profesión o de lo que estudiaste.'],
+['dato','s',1,'{J}, suelta un dato curioso sobre ti que sorprenda al grupo.'],
+['dato','s',1,'{J}, suelta un dato de historia o de ciencia que casi nadie sepa.'],
+['dato','s',1,'{J}, cuenta algo de comida o bebida que casi nadie sepa.'],
+['dato','s',1,'{J}, ¿cuál es tu talento oculto más inútil? Demuéstralo.'],
+['prefieres','s',1,'¿Qué prefieres: vivir sin Wi-Fi un mes o sin café un año?'],
+['prefieres','s',1,'¿Qué prefieres: tener que cantar todo lo que dices o bailar cada vez que caminas?'],
+['prefieres','s',1,'¿Qué prefieres: vivir en la Costa con calor eterno o en Bogotá con frío y lluvia todo el año?'],
+['prefieres','s',1,'¿Qué prefieres: comer solo arepa o solo arroz el resto de tu vida?'],
+['prefieres','s',1,'¿Qué prefieres: saber cómo vas a morir o cuándo vas a morir?'],
+['prefieres','s',1,'¿Qué prefieres: llegar siempre 20 minutos tarde o siempre 2 horas temprano?'],
+['prefieres','s',1,'¿Qué prefieres: que tu mamá lea todos tus chats o que tu jefe vea tu historial de búsqueda?'],
+['prefieres','s',1,'¿Qué prefieres: tener un trancón eterno en la Boyacá o en la Séptima?'],
+['prefieres','s',1,'¿Qué prefieres: ser famoso por algo vergonzoso o ser un genio que nadie conoce?'],
+['prefieres','s',1,'¿Qué prefieres: poder volar o poder ser invisible?'],
+['prefieres','s',1,'¿Qué prefieres: volver a vivir tu época de colegio o adelantar 10 años?'],
+['prefieres','s',1,'¿Qué prefieres: no volver a escuchar vallenato o no volver a escuchar reguetón?'],
+['prefieres','s',1,'¿Qué prefieres: ganarte la lotería y no poder contarle a nadie o que todo el mundo sepa y te pidan plata?'],
+['prefieres','s',1,'¿Qué prefieres: tener voz de locutor de emisora o la risa de tu tía?'],
+['prefieres','s',1,'¿Qué prefieres: vivir sin celular una semana o sin comer carne un mes?'],
+['prefieres','s',1,'¿Qué prefieres: hablar con los animales o hablar todos los idiomas?'],
+['prefieres','p',1,'¿Qué prefieres: que tu ex sea tu jefe o que tu ex sea tu vecino?'],
+['prefieres','p',1,'¿Qué prefieres: que publiquen tus audios de WhatsApp o tus búsquedas de Google?'],
+['prefieres','p',1,'¿Qué prefieres: tener una cita con alguien de este grupo o con tu ex?'],
+['prefieres','p',1,'¿Qué prefieres: que tu familia vea tus historias privadas o que tu jefe vea tus fotos de fiesta?'],
+['prefieres','p',1,'¿Qué prefieres: saber todo lo que piensan de ti o que nadie piense nada de ti?'],
+['prefieres','p',1,'¿Qué prefieres: confesarle tu crush a alguien de frente o por audio de 5 minutos?'],
+['prefieres','s',1,'¿Qué prefieres: tener dedos de salchicha o pelo de espagueti?'],
+['prefieres','s',1,'¿Qué prefieres: estornudar confeti cada vez que mientes o que te suene una corneta cuando te da hambre?'],
+['prefieres','s',1,'¿Qué prefieres: que una paloma te siga a todas partes por el resto de tu vida o que un narrador de fútbol comente todo lo que haces?'],
+['prefieres','s',1,'¿Qué prefieres: tener rodillas al revés o codos que se doblan para los dos lados?'],
+['prefieres','s',1,'¿Qué prefieres: sudar aguapanela o llorar Colombiana?'],
+['prefieres','s',1,'¿Qué prefieres: que tu único medio de transporte sea un burro o una bicicleta sin sillín?'],
+['prefieres','s',1,'¿Qué prefieres: tener la cabeza del tamaño de una naranja o del tamaño de una sandía?'],
+['prefieres','s',1,'¿Qué prefieres: tener que comunicarte solo con sonidos de gallina o solo con mímica?'],
+['prefieres','s',1,'¿Qué prefieres: pelear con 100 patos del tamaño de un pollito o con un pato del tamaño de un caballo?'],
+['prefieres','s',1,'¿Qué prefieres: que cada vez que te sientes suene un pedo o que cada vez que te pares suene un aplauso?'],
+['prefieres','s',1,'¿Qué prefieres: vivir dentro de una nevera o dentro de un horno apagado?'],
+['prefieres','s',1,'¿Qué prefieres: tener un tercer ojo en la nuca o un tercer brazo en la espalda?'],
+['prefieres','s',1,'¿Qué prefieres: que tus pasos suenen como tacones en cualquier zapato o que tu risa sea la de un villano de telenovela?'],
+['prefieres','s',1,'¿Qué prefieres: que todo lo que comas sepa a cilantro o que todo lo que tomes sepa a jarabe para la tos?'],
+['prefieres','s',1,'¿Qué prefieres: ser una arepa con conciencia o una papa con ansiedad?'],
+['prefieres','s',1,'¿Qué prefieres: tener orejas de elefante o nariz de tucán?'],
+['prefieres','s',1,'¿Qué prefieres: despertar cada día en un lugar aleatorio de Colombia o dormir siempre en un bus intermunicipal?'],
+['prefieres','s',1,'¿Qué prefieres: que tu sombra tenga vida propia o que tu reflejo te haga caras?'],
+['prefieres','p',1,'¿Qué prefieres: que tu ex narre en vivo tus citas o que tu mamá sea tu wingman?'],
+['prefieres','p',1,'¿Qué prefieres: que cada vez que ligas suene el himno nacional o que salgan fuegos artificiales de tu cabeza?'],
+['prefieres','p',1,'¿Qué prefieres: que todos tus chats se lean en voz alta en la novena de diciembre o en la reunión del trabajo?'],
+['prefieres','p',1,'¿Qué prefieres: besar a un sapo para ver si es príncipe o a un pez para ver si es sirena?'],
+['reto','s',2,'{J}, haz un comercial de 20 segundos vendiendo el objeto más cercano. Si no convence, toma.'],
+['reto','s',2,'{J}, anuncia como locutor de emisora que llegaron las empanadas. Si te frenas, toma.'],
+['reto','s',2,'{J}, di el abecedario al revés hasta la M. Si te equivocas, toma.'],
+['reto','s',2,'{J}, haz tu mejor cara de foto de cédula. Si el grupo no se ríe, toma.'],
+['reto','s',2,'{J}, explica cómo se hace un sancocho como chef francés. Si te ríes, toma.'],
+['reto','s',2,'{J}, sostén una cuchara en la nariz 10 segundos. Si se cae, toma.'],
+['reto','s',2,'{J}, deja que {O} te haga un peinado con lo que haya en la mesa. Si te niegas, toma.'],
+['reto','s',2,'{J}, hazle una declaración de amor a la nevera. Si no convence, toma.'],
+['reto','s',2,'{J}, actúa un desmayo dramático de telenovela. Si no es creíble, toma.'],
+['reto','s',2,'{J}, habla 20 segundos sin decir la letra A. Si fallas, toma.'],
+['reto','s',2,'{J}, cuenta del 1 al 20 cambiando los múltiplos de 3 por "¡uepa!". Si fallas, toma.'],
+['reto','p',3,'{J}, muestra tu historial de YouTube o toma.'],
+['reto','p',3,'{J}, deja que {O} lea tus emojis más usados y los interprete. Si te niegas, toma.'],
+['reto','p',3,'{J}, reproduce el último audio que mandaste o toma.'],
+['reto','p',3,'{J}, muestra cómo coqueteas, usando a {O} de práctica. Si te niegas, toma.'],
+['reto','p',3,'{J}, muestra tu último chat archivado o toma.'],
+['nunca','s',1,'Yo nunca me he dormido en una reunión de trabajo o en clase.'],
+['nunca','s',1,'Yo nunca he fingido saberme una canción.'],
+['nunca','s',1,'Yo nunca me he buscado en Google.'],
+['nunca','s',1,'Yo nunca he regalado algo que me regalaron.'],
+['nunca','s',1,'Yo nunca me he caído en la calle y he seguido como si nada.'],
+['nunca','s',1,'Yo nunca he dicho que vi una película que no vi.'],
+['nunca','s',1,'Yo nunca he hablado solo en la calle y alguien me pilló.'],
+['nunca','p',1,'Yo nunca he tenido una cuenta falsa.'],
+['nunca','p',1,'Yo nunca he dicho "te quiero" sin sentirlo.'],
+['nunca','p',1,'Yo nunca le he ignorado una llamada a alguien de este grupo.'],
+['nunca','p',1,'Yo nunca he tenido un crush en alguien de este grupo.'],
+['probable','s',2,'¿Quién es el más probable de adoptar cinco gatos?'],
+['probable','s',2,'¿Quién es el más probable de terminar de presidente?'],
+['probable','s',2,'¿Quién es el más probable de quedarse dormido en esta fiesta?'],
+['probable','s',2,'¿Quién es el más probable de llorar con una película animada?'],
+['probable','s',2,'¿Quién es el más probable de perderse en su propio barrio?'],
+['probable','s',2,'¿Quién es el más probable de morir primero en una película de terror?'],
+['probable','p',2,'¿Quién es el más probable de casarse borracho en Las Vegas?'],
+['probable','p',2,'¿Quién es el más probable de mandar un audio borracho esta noche?'],
+['probable','p',2,'¿Quién es el más probable de tener un crush en alguien de aquí?'],
+['verdad','s',2,'{J}, ¿cuál es tu miedo más absurdo?'],
+['verdad','s',2,'{J}, ¿qué app te da pena tener instalada?'],
+['verdad','s',2,'{J}, ¿cuál ha sido tu peor corte de pelo?'],
+['verdad','s',2,'{J}, ¿qué es lo más raro que te gusta comer?'],
+['verdad','s',2,'{J}, ¿qué harías mañana si te ganas 500 millones?'],
+['verdad','p',3,'{J}, ¿cuál es tu mayor red flag?'],
+['verdad','p',3,'{J}, ¿qué es lo más atrevido que has hecho por amor?'],
+['verdad','p',3,'{J}, ¿de quién de este grupo te gustaría saber un secreto?'],
+['verdad','p',3,'{J}, ¿qué chat borrarías ya mismo si te roban el celular?'],
+['regla','s',1,'Todos hablan en tercera persona. Quien se olvide, toma.',5],
+['regla','s',1,'Solo se toma con la mano que no usas. Quien falle, toma.',5],
+['regla','s',1,'Quien se ría a carcajadas, toma.',5],
+['regla','s',1,'Prohibido decir "sí" o "no". Quien lo diga, toma.',5],
+['todos','s',1,'Toman todos los que tengan mascota.'],
+['todos','s',1,'Toman los que hoy comieron algo de la calle.'],
+['todos','s',1,'¡Brindis por el último que llegó! Todos toman.'],
+['todos','s',1,'Toma quien lleve más tiempo sin cortarse el pelo.'],
+['todos','s',1,'Toman los que trabajaron hoy.'],
+['todos','p',1,'Toman los solteros.'],
+['todos','p',1,'Toman los que hayan stalkeado a alguien esta semana.'],
+['duelo','s',1,'{J} contra {O}: quien dure más sin parpadear gana. El que pierde toma.'],
+['duelo','s',1,'{J} contra {O}: digan equipos colombianos por turnos. El primero que se quede callado toma.'],
+['duelo','s',1,'{J} contra {O}: guerra de pulgares. El que pierde toma.'],
+['duelo','s',1,'{J} contra {O}: digan "tres tristes tigres" rápido tres veces. El que falle primero toma.'],
+['historia','s',2,'{J}, cuenta la vez que te perdiste en una ciudad.'],
+['historia','s',2,'{J}, cuenta tu peor regalo, recibido o dado.'],
+['historia','s',2,'{J}, cuenta la vez que te tocó salvar una situación ajena.'],
+['historia','s',2,'{J}, cuenta tu mejor historia de un matrimonio o una fiesta familiar.'],
+['historia','s',2,'{J}, cuenta el peor trabajo que has tenido.'],
+['chisme','s',2,'{J}, cuenta el drama más grande de un grupo de WhatsApp en el que estés, sin nombres.'],
+['chisme','s',2,'{J}, cuenta algo que hiciste de niño y tus papás nunca supieron.'],
+['chisme','p',3,'{J}, cuenta la cosa más loca que sabes de un vecino, sin nombres.'],
+['dato','s',1,'{J}, suelta un dato curioso del espacio.'],
+['dato','s',1,'{J}, suelta un dato curioso de fútbol.'],
+['dato','s',1,'{J}, suelta un dato curioso de tu ciudad o pueblo.'],
+['prefieres','s',1,'¿Qué prefieres: que tu tos suene a pito de buseta o que tu estornudo suene a gallina?'],
+['prefieres','s',1,'¿Qué prefieres: caminar siempre de lado como cangrejo o de espaldas?'],
+['prefieres','s',1,'¿Qué prefieres: tener una canción de Navidad sonando en tu cabeza todo el año o un mosquito zumbando en tu oreja?'],
+['prefieres','s',1,'¿Qué prefieres: que tu único zapato disponible sean Crocs de Navidad o chancletas de tacón?'],
+['prefieres','p',1,'¿Qué prefieres: llorar garbanzos o eyacular arroz?'],
+['prefieres','p',1,'¿Qué prefieres: sudar mayonesa o estornudar arequipe?'],
+['prefieres','p',1,'¿Qué prefieres: que tus pedos suenen a reguetón o que tus eructos suenen a vallenato?'],
+['prefieres','p',1,'¿Qué prefieres: tener un pezón en la frente o una oreja en la nalga?'],
+['prefieres','p',1,'¿Qué prefieres: orinar Pony Malta o que tu saliva sepa a lechona?'],
+['prefieres','p',1,'¿Qué prefieres: hacer popó una vez al mes del tamaño de un balón o 30 veces al día del tamaño de una lenteja?'],
+['prefieres','p',1,'¿Qué prefieres: tener mocos de chocolate o cerilla de arequipe?'],
+['prefieres','p',1,'¿Qué prefieres: que cada orgasmo suene a alarma de carro o que grites "¡gol!" en cada uno?'],
+['prefieres','p',1,'¿Qué prefieres: dormir abrazado a un pescado crudo o besar un pie sin lavar?'],
+['prefieres','p',1,'¿Qué prefieres: comerte la cerilla de un desconocido o lamer la baranda de Transmilenio?'],
+['prefieres','p',1,'¿Qué prefieres: que tu pareja grite el nombre de tu ex o tu nombre completo con número de cédula?'],
+['prefieres','p',1,'¿Qué prefieres: tener pelos en las axilas hasta las rodillas o una sola ceja que te dé la vuelta a la cabeza?'],
+['prefieres','p',1,'¿Qué prefieres: comerte un sánduche de pelo o tomarte un batido de uñas?'],
+['prefieres','p',1,'¿Qué prefieres: que las cosquillas te den orgasmos o que los orgasmos te den hipo?'],
+['prefieres','p',1,'¿Qué prefieres: usar calzones de lija o medias mojadas para siempre?'],
+['prefieres','p',1,'¿Qué prefieres: que tus pedos salgan en burbujas o que tu caspa sea escarcha?'],
+['prefieres','p',1,'¿Qué prefieres: que tu orina brille en la oscuridad o que tu sudor salga de colores?'],
+['prefieres','p',1,'¿Qué prefieres: tener una nalga el doble de grande que la otra o un pie talla 45 y el otro talla 33?'],
+['prefieres','p',1,'¿Qué prefieres: besar a alguien que huele a cebolla o a alguien que masca chicle con la boca abierta?'],
+['prefieres','p',1,'¿Qué prefieres: que te salgan pelos de la lengua o dientes en las rodillas?'],
+['prefieres','p',1,'¿Qué prefieres: bañarte en guacamole o dormir en una cama de tamales?'],
+['dibujo','s',2,'{J}, dibuja la palabra secreta. Si nadie la adivina en 1 minuto, toma.',0,60],
+['dibujo','s',2,'{J}, dibuja la palabra secreta con la mano que no usas. Si nadie la adivina en 1 minuto, toma.',0,60],
+['dibujo','s',2,'{J}, dibuja la palabra secreta con los ojos cerrados. Si nadie la adivina en 1 minuto, toma.',0,60],
+['dibujo','s',2,'{J}, dibuja la palabra secreta sin levantar el lápiz del papel. Si nadie la adivina en 1 minuto, toma.',0,60],
+['dibujo','s',2,'{J}, dibuja la palabra secreta en la espalda de {O} con el dedo. Si {O} no la adivina en 1 minuto, toman los dos.',0,60],
+['dibujo','s',2,'{J} y {O} dibujan la palabra secreta por turnos, 10 segundos cada uno. Si nadie adivina en 1 minuto, toman los dos.',0,60],
+['dibujo','p',2,'{J}, dibuja la palabra secreta. Si nadie la adivina en 1 minuto, toma.',0,60],
+['dibujo','p',2,'{J}, dibuja la palabra secreta con la mano que no usas. Si nadie la adivina en 1 minuto, toma.',0,60],
+['mimica','s',2,'{J}, actúa la palabra secreta en mímica. Si nadie la adivina en 1 minuto, toma.',0,60],
+['mimica','s',2,'{J}, actúa la palabra secreta en cámara lenta. Si nadie la adivina en 1 minuto, toma.',0,60],
+['mimica','s',2,'{J}, actúa la palabra secreta usando solo la cara. Si nadie la adivina en 1 minuto, toma.',0,60],
+['mimica','p',2,'{J}, actúa la palabra secreta en mímica. Si nadie la adivina en 1 minuto, toma.',0,60],
+['maquillaje','s',2,'{J}, maquilla a {O} con los ojos cerrados en 1 minuto. Si no se deja, toma {O}; si te niegas, tomas tú.',0,60],
+['maquillaje','s',2,'{J}, maquilla a {O} como su personaje favorito en 1 minuto. Si el grupo no lo reconoce, toma.',0,60],
+['maquillaje','s',2,'{J}, deja que {O} te maquille como payaso con lo que haya. Si te niegas, toma.',0,0],
+['maquillaje','s',2,'{J}, maquilla a {O} usando solo la mano que no usas. Si queda bien, toma {O}; si queda mal, tomas tú.',0,0],
+['maquillaje','s',2,'{J}, deja que el grupo te pinte un bigote y una ceja unida hasta el final del juego, o toma.',0,0],
+['maquillaje','p',3,'{J}, maquilla a {O} como si fuera para su primera cita. Si el grupo vota que no ligaría, toma.',0,0],
+['dibujo','s',2,'{J}, dibuja el concepto secreto (es abstracto, ¡suerte!). Si nadie lo adivina en 90 segundos, toma.',0,90,'c'],
+['dibujo','s',2,'{J}, dibuja el concepto secreto con la mano que no usas. Si nadie lo adivina en 90 segundos, toma.',0,90,'c'],
+['dibujo','s',2,'{J}, dibuja la escena secreta. Deben adivinar las dos partes. Si nadie lo logra en 90 segundos, toma.',0,90,'m'],
+['dibujo','s',2,'{J}, dibuja la escena secreta en 3 viñetas, como cómic. Si nadie la adivina en 90 segundos, toma.',0,90,'m'],
+['dibujo','s',2,'{J} y {O} dibujan la escena secreta por turnos, 15 segundos cada uno. Si nadie adivina en 90 segundos, toman los dos.',0,90,'m'],
+['dibujo','p',2,'{J}, dibuja la escena picante secreta. Si nadie la adivina en 90 segundos, toma.',0,90,'mp'],
+['mimica','s',2,'{J}, actúa el concepto secreto en mímica. Si nadie lo adivina en 90 segundos, toma.',0,90,'c'],
+['mimica','s',2,'{J}, actúa la escena secreta en mímica. Deben adivinar las dos partes en 90 segundos o toma.',0,90,'m'],
+['mimica','p',2,'{J}, actúa la escena picante secreta en mímica. Si nadie la adivina en 90 segundos, toma.',0,90,'mp'],
+['trivia','s',1,'{J}, responde: ¿Quién dirigió Jurassic Park?',0,0,0,'Steven Spielberg'],
+['trivia','s',1,'{J}, responde: ¿Qué película de Disney está ambientada en Colombia?',0,0,0,'Encanto'],
+['trivia','s',1,'{J}, responde: ¿Cómo se llama la familia protagonista de Encanto?',0,0,0,'Los Madrigal'],
+['trivia','s',1,'Pregunta para todos: ¿Cuántas películas tiene la saga principal de Harry Potter? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Ocho'],
+['trivia','s',1,'{J}, responde: ¿Qué actor interpreta a Jack Sparrow?',0,0,0,'Johnny Depp'],
+['trivia','s',1,'{J}, responde: ¿En qué película se dice "Hasta la vista, baby"?',0,0,0,'Terminator 2'],
+['trivia','s',1,'{J}, responde: ¿Cómo se llama el villano de El Rey León?',0,0,0,'Scar'],
+['trivia','s',1,'Pregunta para todos: ¿Cómo se llama el papá de Nemo? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Marlin'],
+['trivia','s',1,'{J}, responde: ¿En qué ciudad vive Batman?',0,0,0,'Gotham'],
+['trivia','s',1,'{J}, responde: ¿Qué superhéroe es Tony Stark?',0,0,0,'Iron Man'],
+['trivia','s',1,'{J}, responde: ¿Cómo se llama la escuela de magia de Harry Potter?',0,0,0,'Hogwarts'],
+['trivia','s',1,'Pregunta para todos: ¿Cómo se llama el vaquero de Toy Story? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Woody'],
+['trivia','s',1,'{J}, responde: ¿Qué película de Pixar trata sobre el Día de Muertos?',0,0,0,'Coco'],
+['trivia','s',1,'{J}, responde: ¿Qué actor interpreta a Forrest Gump?',0,0,0,'Tom Hanks'],
+['trivia','s',1,'{J}, responde: ¿Qué payaso aterroriza en la película Eso (It)?',0,0,0,'Pennywise'],
+['trivia','s',1,'Pregunta para todos: ¿Cómo se llama el hobbit que lleva el anillo en El Señor de los Anillos? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Frodo'],
+['trivia','s',1,'{J}, responde: ¿Qué cantante colombiana le pone voz a la gacela de Zootopia?',0,0,0,'Shakira'],
+['trivia','s',1,'{J}, responde: ¿Quién dirigió Titanic y Avatar?',0,0,0,'James Cameron'],
+['trivia','s',2,'{J}, responde: ¿En qué año se estrenó Titanic?',0,0,0,'1997'],
+['trivia','s',2,'Pregunta para todos: ¿Qué película ganó el primer Óscar a Mejor Película Animada? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'Shrek'],
+['trivia','s',2,'{J}, responde: ¿Cuál fue la primera película hecha completamente por computador?',0,0,0,'Toy Story (1995)'],
+['trivia','s',2,'{J}, responde: ¿Qué dice exactamente Darth Vader: "Luke, yo soy tu padre" o "No, yo soy tu padre"?',0,0,0,'"No, yo soy tu padre"'],
+['trivia','s',2,'{J}, responde: ¿Qué película surcoreana ganó el Óscar a Mejor Película en 2020?',0,0,0,'Parásitos'],
+['trivia','s',2,'Pregunta para todos: ¿Con qué película ganó Leonardo DiCaprio su primer Óscar? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'El renacido'],
+['trivia','s',2,'{J}, responde: ¿Qué actor interpretó al Joker en El caballero de la noche?',0,0,0,'Heath Ledger'],
+['trivia','s',2,'{J}, responde: ¿Qué actor ganó el Óscar por Joker (2019)?',0,0,0,'Joaquin Phoenix'],
+['trivia','s',2,'{J}, responde: ¿Cuántos Óscar ganó El Señor de los Anillos: El retorno del rey?',0,0,0,'Once'],
+['trivia','s',2,'Pregunta para todos: Nombra las tres películas que comparten el récord de 11 Óscar. El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'Ben-Hur, Titanic y El Señor de los Anillos: El retorno del rey'],
+['trivia','s',2,'{J}, responde: ¿Cuál fue la primera película colombiana nominada al Óscar a Mejor Película Extranjera?',0,0,0,'El abrazo de la serpiente'],
+['trivia','s',2,'{J}, responde: ¿Qué director colombiano hizo El abrazo de la serpiente?',0,0,0,'Ciro Guerra'],
+['trivia','s',2,'{J}, responde: ¿Qué actriz colombiana fue nominada al Óscar por María, llena eres de gracia?',0,0,0,'Catalina Sandino Moreno'],
+['trivia','s',2,'Pregunta para todos: ¿Qué escritor colombiano escribió la novela de El amor en los tiempos del cólera, llevada al cine? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'Gabriel García Márquez'],
+['trivia','s',2,'{J}, responde: ¿Qué apodo le puso el equipo de rodaje al tiburón mecánico de Tiburón?',0,0,0,'Bruce'],
+['trivia','s',2,'{J}, responde: ¿En qué película se dice "Que la Fuerza te acompañe"?',0,0,0,'Star Wars'],
+['trivia','s',2,'{J}, responde: ¿Cómo se llama el actor que interpretó a Pablo Escobar en Narcos, y de qué país es?',0,0,0,'Wagner Moura, de Brasil'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el planeta más grande del sistema solar?',0,0,0,'Júpiter'],
+['cultura','s',1,'{J}, responde: ¿Cuántos departamentos tiene Colombia?',0,0,0,'32 (más Bogotá, Distrito Capital)'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el océano más grande del mundo?',0,0,0,'El Pacífico'],
+['cultura','s',1,'Pregunta para todos: ¿Quién pintó la Mona Lisa? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Leonardo da Vinci'],
+['cultura','s',1,'{J}, responde: ¿En qué año llegó Colón a América?',0,0,0,'1492'],
+['cultura','s',1,'{J}, responde: ¿Qué se celebra en Colombia el 20 de julio?',0,0,0,'El Grito de Independencia (1810)'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el país más grande del mundo?',0,0,0,'Rusia'],
+['cultura','s',1,'Pregunta para todos: ¿Qué gas toman las plantas del aire para hacer la fotosíntesis? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Dióxido de carbono'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el animal terrestre más rápido?',0,0,0,'El guepardo'],
+['cultura','s',1,'{J}, responde: ¿Quién escribió Don Quijote de la Mancha?',0,0,0,'Miguel de Cervantes'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el planeta rojo?',0,0,0,'Marte'],
+['cultura','s',1,'Pregunta para todos: ¿Qué país tiene forma de bota? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Italia'],
+['cultura','s',1,'{J}, responde: ¿Cuál es la moneda de Japón?',0,0,0,'El yen'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el ave nacional de Colombia?',0,0,0,'El cóndor de los Andes'],
+['cultura','s',1,'{J}, responde: ¿Cuál es el árbol nacional de Colombia?',0,0,0,'La palma de cera'],
+['cultura','s',1,'Pregunta para todos: ¿Cuál es la capital del departamento de Amazonas? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'Leticia'],
+['cultura','s',1,'{J}, responde: ¿Qué color ocupa la mitad de la bandera de Colombia?',0,0,0,'El amarillo'],
+['cultura','s',1,'{J}, responde: ¿Quién pintó el Guernica?',0,0,0,'Pablo Picasso'],
+['cultura','s',1,'{J}, responde: ¿Quién fue el primer hombre en pisar la Luna?',0,0,0,'Neil Armstrong (1969)'],
+['cultura','s',1,'Pregunta para todos: ¿Cuántos dientes tiene un adulto, contando las cordales? El primero en acertar reparte 2 tragos; si nadie sabe, toma {J}.',0,0,0,'32'],
+['cultura','s',2,'{J}, responde: ¿Cuál es la capital de Australia?',0,0,0,'Canberra'],
+['cultura','s',2,'{J}, responde: ¿Cuál es la capital de Canadá?',0,0,0,'Ottawa'],
+['cultura','s',2,'{J}, responde: ¿Cuántos huesos tiene el cuerpo humano adulto?',0,0,0,'206'],
+['cultura','s',2,'Pregunta para todos: ¿Cuál es el hueso más largo del cuerpo humano? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'El fémur'],
+['cultura','s',2,'{J}, responde: ¿Cuál es el símbolo químico del oro?',0,0,0,'Au'],
+['cultura','s',2,'{J}, responde: ¿En qué fecha fue la Batalla de Boyacá?',0,0,0,'7 de agosto de 1819'],
+['cultura','s',2,'{J}, responde: ¿En qué año ganó García Márquez el Nobel de Literatura?',0,0,0,'1982'],
+['cultura','s',2,'Pregunta para todos: ¿Qué otro colombiano, además de García Márquez, ha ganado un Nobel? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'Juan Manuel Santos, Nobel de Paz 2016'],
+['cultura','s',2,'{J}, responde: ¿Cuál es la flor nacional de Colombia?',0,0,0,'La orquídea (Cattleya trianae)'],
+['cultura','s',2,'{J}, responde: ¿Cuál es el idioma con más hablantes nativos del mundo?',0,0,0,'El chino mandarín'],
+['cultura','s',2,'{J}, responde: ¿Cuántos corazones tiene un pulpo?',0,0,0,'Tres'],
+['cultura','s',2,'Pregunta para todos: ¿Cuántos minutos tiene un día? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'1.440'],
+['cultura','s',2,'{J}, responde: ¿Cuál es el desierto cálido más grande del mundo?',0,0,0,'El Sahara'],
+['cultura','s',2,'{J}, responde: ¿A qué velocidad viaja la luz, más o menos?',0,0,0,'Unos 300.000 km por segundo'],
+['cultura','s',2,'{J}, responde: ¿En qué departamento está el Parque Arqueológico de San Agustín?',0,0,0,'Huila'],
+['cultura','s',2,'Pregunta para todos: ¿En qué sierra está Ciudad Perdida (Teyuna)? El primero en acertar reparte 3 tragos; si nadie sabe, toma {J}.',0,0,0,'La Sierra Nevada de Santa Marta'],
+['cultura','s',2,'{J}, responde: ¿Quién compuso la canción Colombia, tierra querida?',0,0,0,'Lucho Bermúdez'],
+['cultura','s',2,'{J}, responde: ¿Qué científico formuló la teoría de la relatividad?',0,0,0,'Albert Einstein'],
+['comodin','s',0,'{J} se gana un comodín: lo puede usar para salvarse de un castigo.'],
+['comodin','s',0,'¡Suerte! {J} se lleva un comodín para salvarse de un castigo.']
+];
+const WORDS={c:['libertad', 'nostalgia', 'envidia', 'guayabo moral', 'felicidad', 'miedo', 'celos', 'pereza', 'tiempo', 'amistad', 'traición', 'suerte', 'éxito', 'democracia', 'internet', 'silencio', 'sueño', 'mentira', 'venganza', 'paciencia', 'ansiedad', 'fama', 'karma', 'lunes', 'quincena', 'madrugar', 'calor', 'frío bogotano', 'chisme', 'desamor', 'recocha', 'verdad', 'infancia', 'vejez', 'futuro', 'inflación', 'dejar en visto', 'hora colombiana', 'fin de semana', 'primer día de trabajo'],m:['vaca en Transmilenio', 'abuela haciendo parkour', 'perro manejando una buseta', 'astronauta comiendo ajiaco', 'gato con resaca', 'sirena en un trancón', 'dinosaurio en una novena', 'policía bailando champeta', 'fantasma pidiendo domicilio', 'pirata en Monserrate', 'bebé jugando tejo', 'zombi en una boda', 'mariachi en el dentista', 'hormiga culona levantando pesas', 'robot llorando con despecho', 'burro en una cita de Tinder', 'papa con ansiedad', 'sancocho en el espacio', 'presidente en chancletas', 'abuelo en una discoteca', 'jirafa en un ascensor', 'vampiro en la playa', 'tiburón en una piscina inflable', 'cura cantando reguetón', 'unicornio en una fila del banco'],mp:['ex en un matrimonio', 'primera cita en un velorio', 'stalkear a tu ex en el baño', 'beso con resaca', 'despecho en karaoke', 'audio borracho a las 3 a.m.', 'suegra revisando tu celular', 'coqueteo en Transmilenio'],s:['arepa', 'Transmilenio', 'chiva rumbera', 'sombrero vueltiao', 'Monserrate', 'empanada', 'hormiga culona', 'ajiaco', 'buñuelo', 'natilla', 'cumbia', 'burro', 'cafetal', 'ruana', 'selfie', 'trancón', 'paraguas', 'perro caliente', 'chancla', 'karaoke', 'novena', 'pesebre', 'hamaca', 'piñata', 'guayabo', 'tinto', 'pollo asado', 'fritanga', 'tejo', 'mototaxi', 'lechona', 'bandeja paisa', 'jirafa', 'astronauta', 'vaca', 'pirata', 'dentista', 'peluquero', 'sirena', 'dinosaurio', 'mariachi', 'zombi', 'partido de fútbol', 'pelea de gallos', 'día de la madre', 'aguacero', 'llamada perdida', 'Wi-Fi', 'cédula', 'domicilio'],p:['despecho', 'resaca', 'beso', 'cita a ciegas', 'Tinder', 'ex', 'motel', 'stalkear', 'perreo', 'serenata', 'celos', 'coqueteo', 'borrachera', 'audio borracho', 'luna de miel', 'dejar en visto']};
+const PEN=['deja que {O} te maquille un ojo','deja que {O} te pinte un bigote con delineador','deja que {O} te pinte los labios con los ojos cerrados','lleva una ceja pintada por {O} hasta tu próximo turno','haz 10 sentadillas','habla como presentador de noticias hasta tu turno','baila 10 segundos sin música','di un trabalenguas sin equivocarte','tómate un vaso de agua de una','deja que el grupo te peine','haz tu mejor imitación de un gallo','cuenta un dato curioso o un chiste'];
+const MH={s:'Solo cartas suaves. Los castigos son tragos.',p:'Suaves más picantes: chismes, pena y celulares.',z:'Mismas cartas suaves, pero cada "toma" se paga con un castigo.'};
+
+let S={players:[],mode:'s',custom:[]};
+try{const d=JSON.parse(localStorage.getItem('padentro')||'null');if(d)S=Object.assign(S,d)}catch(e){}
+const save=()=>{try{localStorage.setItem('padentro',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let G=null;
+
+function renderSetup(){
+  $('plist').innerHTML=S.players.map((p,i)=>`<span class="chip">${esc(p)}<button data-i="${i}" aria-label="Quitar ${esc(p)}">×</button></span>`).join('');
+  const f=3-S.players.length;
+  $('phint').textContent=f>0?`Faltan ${f} para arrancar.`:`${S.players.length} jugadores listos.`;
+  $('go').disabled=f>0;$('go').style.opacity=f>0?.55:1;
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
+  $('mhint').textContent=MH[S.mode];
+  $('clist').innerHTML=S.custom.map((c,i)=>`<li><span>${esc(c.x)} <small>(${c.l==='p'?'picante':'suave'})</small></span><button data-i="${i}">Quitar</button></li>`).join('');
+}
+function addPlayer(){const v=$('pname').value.trim();if(v&&!S.players.includes(v)&&S.players.length<16){S.players.push(v);save()}$('pname').value='';$('pname').focus();renderSetup()}
+$('padd').onclick=addPlayer;
+$('pname').onkeydown=e=>{if(e.key==='Enter')addPlayer()};
+$('plist').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){S.players.splice(+i,1);save();renderSetup()}};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.m;save();renderSetup()}};
+$('cadd').onclick=()=>{const v=$('ctext').value.trim();if(v){S.custom.push({x:v,l:$('clevel').value});$('ctext').value='';save();renderSetup()}};
+$('clist').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){S.custom.splice(+i,1);save();renderSetup()}};
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function buildDeck(){
+  const lv=S.mode==='p'?['s','p']:['s'];
+  const base=C.filter(c=>lv.includes(c[1])).map(c=>({t:c[0],n:c[2],x:c[3],turns:c[4],tm:c[5],wl:c[6],ans:c[7]}));
+  const own=S.custom.filter(c=>lv.includes(c.l)).map(c=>({t:'casa',n:2,x:c.x+(/\btoma/i.test(c.x)?'':' Si no lo hace, toma.')}));
+  const pool=base.concat(own);
+  S.seen=S.seen||[];
+  let fresh=pool.filter(c=>!S.seen.includes(c.x));
+  if(fresh.length<15){const keys=new Set(pool.map(c=>c.x));S.seen=S.seen.filter(k=>!keys.has(k));fresh=pool;save()}
+  const g={};shuffle(fresh).forEach(c=>(g[c.t]=g[c.t]||[]).push(c));
+  const out=[];let last=null;
+  while(Object.keys(g).length){
+    let ks=Object.keys(g).filter(k=>k!==last);if(!ks.length)ks=Object.keys(g);
+    const w=ks.map(k=>Math.sqrt(g[k].length)),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot,i=0;
+    while(r>w[i]&&i<ks.length-1){r-=w[i];i++}
+    const k=ks[i];out.push(g[k].pop());if(!g[k].length)delete g[k];last=k}
+  return out.reverse();
+}
+function start(){
+  if(G)clearInterval(G.tick);
+  G={deck:buildDeck(),turn:-1,rules:[],stats:S.players.map(()=>({ok:0,pay:0,wild:0})),cur:null};
+  $('setup').hidden=true;$('game').hidden=false;$('thPay').textContent=S.mode==='z'?'Castigos':'Tragos';
+  next();window.scrollTo({top:0});
+}
+const sober=t=>t.replace(/\b(T|t)oman\b/g,(m,a)=>(a==='T'?'P':'p')+'agan castigo').replace(/\b(T|t)oma\b/g,(m,a)=>(a==='T'?'P':'p')+'aga castigo').replace(/\btomar\b/g,'tomar agua');
+function fill(x,j,o){return esc(x).replace(/\{J\}/g,`<b>${esc(j)}</b>`).replace(/\{O\}/g,`<b>${esc(o)}</b>`)}
+function next(){
+  G.rules.forEach(r=>r.left--);G.rules=G.rules.filter(r=>r.left>0);
+  if(!G.deck.length)G.deck=buildDeck();
+  G.turn=(G.turn+1)%S.players.length;
+  const c=G.deck.pop(),j=S.players[G.turn];
+  S.seen=(S.seen||[]).concat(c.x).slice(-600);save();
+  const others=S.players.filter((_,i)=>i!==G.turn),o=others[Math.random()*others.length|0];
+  let txt=S.mode==='z'?sober(c.x):c.x;
+  clearInterval(G.tick);
+  const wl=S.mode==='p'&&c.t!=='maquillaje'&&Math.random()<.4?WORDS.p:WORDS.s;
+  const L=c.wl?WORDS[c.wl]:wl;
+  const word=['dibujo','mimica'].includes(c.t)?L[Math.random()*L.length|0]:'';
+  G.cur={c,j,o,word,html:fill(txt,j,o),pen:fill(PEN[Math.random()*PEN.length|0],j,o)};
+  if(c.t==='regla')G.rules.unshift({txt:fill(txt,j,o),left:(c.turns||5)});
+  if(c.t==='comodin')G.stats[G.turn].wild++;
+  G.banner='';
+  draw();
+}
+function draw(){
+  const {c,j,html,pen}=G.cur,T=TYPES[c.t];
+  $('turn').innerHTML=`Turno de <b>${esc(j)}</b>`;
+  const cost=c.n===0?'Guárdalo bien':S.mode==='z'?`Castigo: ${pen}`:`${c.n} trago${c.n>1?'s':''}`;
+  const card=$('card');
+  card.style.setProperty('--hl',T.c);
+  card.innerHTML=`<div class="ctop" style="background:${T.c}"><svg viewBox="0 0 30 30" aria-hidden="true">${T.i}</svg>${T.n}</div><div class="cbody"><p style="margin:0">${html}</p></div>${G.cur.word||c.tm||c.ans?`<div class="tools">${G.cur.word?`<button id="reveal" class="tbtn">Ver ${c.wl==='c'?'concepto':c.wl?'escena':'palabra'} (solo ${esc(j)})</button>`:''}${c.ans?`<button id="ans" class="tbtn">Ver respuesta</button>`:''}${c.tm?`<button id="timer" class="tbtn">Iniciar ${c.tm>60?Math.floor(c.tm/60)+':'+String(c.tm%60).padStart(2,'0'):c.tm+'s'}</button>`:''}</div>`:''}<p class="how">${c.t==='regla'?`Dura ${c.turns||5} turnos, contando este. Quien la rompa, paga.`:T.h}</p><div class="cfoot"><span>${T.f}</span><span>${cost}</span>${S.mode!=='z'&&c.n>0&&['reto','verdad','casa','historia','chisme','dato','dibujo','mimica'].includes(c.t)?`<small class="alt">o, si prefiere no tomar: ${G.cur.pen}</small>`:''}</div>`;
+  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
+  const guess=['dibujo','mimica'].includes(c.t),triv=['trivia','cultura'].includes(c.t);
+  const solo=['cultura','trivia','reto','verdad','casa','historia','chisme','dato','dibujo','mimica','maquillaje'].includes(c.t),hasW=G.stats[G.turn].wild>0&&c.t!=='comodin';
+  $('acts').innerHTML=solo?`<button class="pri" data-a="ok">${guess?'Adivinaron':triv?'Acertó':'Lo cumplió'}</button><button data-a="pay">${guess?'Nadie adivinó':triv?'Falló':S.mode==='z'?'Pagó castigo':'Tomó'}</button>${hasW?'<button class="ghost" data-a="wild">Usar comodín</button><button class="ghost" data-a="skip">Saltar carta</button>':'<button class="ghost wide" data-a="skip">Saltar carta</button>'}`
+    :`<button class="pri wide" data-a="next">Siguiente carta</button>`;
+  $('banner').innerHTML=G.banner?`<div class="banner">${G.banner}</div>`:'';
+  $('rulesWrap').hidden=!G.rules.length;
+  $('rules').innerHTML=G.rules.map(r=>`<div class="rule"><span>${r.txt}</span><em>${r.left>1?`Quedan ${r.left} turnos`:'Último turno'}</em></div>`).join('');
+  $('score').innerHTML=S.players.map((p,i)=>{const s=G.stats[i];return `<tr${i===G.turn?' style="color:var(--acc)"':''}><td>${esc(p)}</td><td class="n">${s.ok}</td><td class="n">${s.pay}</td><td class="n">${s.wild}</td></tr>`}).join('');
+}
+$('card').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='reveal'){b.classList.toggle('on');b.innerHTML=b.classList.contains('on')?`<span class="word">${esc(G.cur.word)}</span><small>Toca para ocultar</small>`:`Ver de nuevo (solo ${esc(G.cur.j)})`}
+  if(b.id==='ans'){b.classList.toggle('on');b.innerHTML=b.classList.contains('on')?`<span class="word" style="font-size:20px">${esc(G.cur.c.ans)}</span>`:'Ver respuesta'}
+  if(b.id==='timer'){clearInterval(G.tick);let t=G.cur.c.tm;b.textContent=`${t}s`;b.classList.add('run');
+    G.tick=setInterval(()=>{t--;b.textContent=t>0?`${t}s`:'¡Tiempo!';if(t<=0){clearInterval(G.tick);b.classList.remove('run');b.classList.add('done')}},1000)}
+};
+$('acts').onclick=e=>{
+  const a=e.target.closest('button')?.dataset.a;if(!a)return;
+  const s=G.stats[G.turn],c=G.cur.c;
+  if(a==='ok')s.ok++;
+  if(a==='wild')s.wild--;
+  if(a==='pay'){
+    s.pay+=S.mode==='z'?1:c.n;
+    if(S.mode!=='z'&&s.pay>=8&&Math.floor(s.pay/8)>Math.floor((s.pay-c.n)/8)){next();G.banner=`${esc(S.players[(G.turn-1+S.players.length)%S.players.length])} ya lleva ${s.pay} tragos: le toca un vaso de agua antes de seguir.`;draw();return}
+  }
+  next();
+};
+$('back').onclick=()=>{$('game').hidden=true;$('setup').hidden=false;renderSetup()};
+$('reset').onclick=start;
+$('go').onclick=()=>{if(S.players.length>=3)start()};
+renderSetup();
+}
+</script>
+</body>
+</html>
