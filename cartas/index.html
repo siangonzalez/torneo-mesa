@@ -10,7 +10,9 @@
 <title>Cards Against Humanity</title>
 <style>
 /* Blanco, negro y Helvetica, como las cartas impresas. Mesa gris para que resalten las dos. */
-:root{color-scheme:light;--n:#111;--b:#fff;--mesa:#dcdcd8;--mut:#55554f;--linea:#b9b9b3}
+:root{color-scheme:light;--n:#111;--b:#fff;--mesa:#dcdcd8;--mut:#55554f;--linea:#b9b9b3;--zar:#ffd21f}
+/* El celular del Card Czar cambia de color; el mismo amarillo marca su nombre en los demás */
+body.zar{--mesa:var(--zar);--mut:#4d4100;--linea:#c79f00}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--mesa);color:var(--n);font:500 16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
@@ -70,6 +72,15 @@ button.blanca{display:flex;align-items:flex-start}
 .metas button[aria-pressed=true]{background:var(--n);color:var(--b)}
 .metas button{padding:10px 6px}
 .aviso{background:var(--b);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+/* Quién es el Card Czar: franja fija durante la ronda y anuncio al empezar */
+.zar-franja{background:var(--zar);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-weight:700;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.zar .zar-franja{background:var(--n);color:var(--zar);font-size:28px;letter-spacing:-.02em;text-align:center}
+.ancha .zar-franja{font-size:32px}
+.gente small.es-zar{background:var(--zar);color:var(--n);font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.zar .gente small.es-zar{background:var(--n);color:var(--zar)}
+#anuncio{position:fixed;inset:0;z-index:8;width:100%;border:0;border-radius:0;background:var(--n);color:var(--b);display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;font-size:20px}
+#anuncio b{font-size:clamp(44px,14vw,96px);line-height:1;letter-spacing:-.03em;max-width:100%;overflow-wrap:anywhere}
+#anuncio.mio{background:var(--zar);color:var(--n)}
 #toast{position:fixed;left:16px;right:16px;top:16px;margin:0 auto;max-width:528px;background:var(--b);border:2px solid var(--n);border-radius:12px;padding:12px 14px;z-index:9}
 dialog{border:0;border-radius:16px;padding:20px;width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--n);background:var(--mesa)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
@@ -85,18 +96,19 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <body>
 <div id="app" aria-live="off"></div>
 <div class="pie" id="pie" hidden><div></div></div>
+<button id="anuncio" hidden></button>
 <div id="toast" role="status" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.16.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.16.0";
-import*as C from"../js/cah.js?v=3.16.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.16.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.17.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.17.0";
+import*as C from"../js/cah.js?v=3.17.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.17.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // E: estado de la partida; mesa: este aparato es solo pantalla; sel: cartas marcadas en este celular
-let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[];
+let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[],zarVisto='';
 const yo=()=>E&&sala&&!mesa?C.jugador(E,sala.yo):null;
 const blanca=c=>C.textos(E.idioma).blancas[c];
 const nombre=id=>C.jugador(E,id)?.n||'Alguien que se fue';
@@ -112,10 +124,25 @@ let tToast;
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tToast);tToast=setTimeout(()=>e.hidden=true,5000)}
 const mostrarError=e=>{console.warn(e);toast(ERRORES[e.code]||ERRORES.red)};
 
+// Al empezar cada ronda (o si cambia a la mitad) se anuncia a pantalla completa quién es el Card Czar
+const soyZar=()=>!!yo()&&yo().id===E.zar&&['jugar','juzgar'].includes(E.fase);
+let tAnuncio;
+const cerrarAnuncio=()=>{clearTimeout(tAnuncio);$('anuncio').hidden=true};
+function anunciarZar(){
+  if(!['jugar','juzgar'].includes(E.fase))return cerrarAnuncio();
+  const k=E.ronda+'|'+E.zar;if(k===zarVisto)return;zarVisto=k;
+  const mio=soyZar(),a=$('anuncio');
+  a.className=mio?'mio':'';
+  a.innerHTML=mio?`<span>Ronda ${E.ronda}</span><b>Eres el Card Czar</b><span>Tú lees la carta y eliges la respuesta ganadora</span>`:`<span>Ronda ${E.ronda} · El Card Czar es</span><b>${esc(nombre(E.zar))}</b>`;
+  a.hidden=false;clearTimeout(tAnuncio);tAnuncio=setTimeout(cerrarAnuncio,3000);
+  if(mio)try{navigator.vibrate?.([200,100,200])}catch{}
+}
+$('anuncio').onclick=cerrarAnuncio;
+
 // ---------- Entrada ----------
 function inicio(){
   const cod=limpiarCodigo(location.search);
-  app.className='';pie('');
+  app.className='';pie('');fondoZar(false);cerrarAnuncio();
   app.innerHTML=`<a href="../" class="volver">← Torneo de Mesa</a><h1 style="margin-top:14px">Cards Against Humanity</h1>
   ${cod?`<p>Te invitaron a la sala <b>${cod}</b>.</p>`:'<p>Cada persona ve sus cartas en su propio celular. Son cartas de humor negro para adultos, en español o en el inglés original.</p>'}
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
@@ -147,7 +174,7 @@ const unirse=(cod,n)=>conBoton(async()=>{
   empezar(s,true);
 });
 function empezar(s,verificar){
-  sala=s;E=null;sel=[];ultimaRonda=0;avisoVisto=null;
+  sala=s;E=null;sel=[];ultimaRonda=0;avisoVisto=null;zarVisto='';
   guardar('cah_sala',JSON.stringify({codigo:s.codigo,mesa}));
   history.replaceState(null,'',enlaceSala(location.href,s.codigo));
   app.innerHTML='<p style="margin-top:40vh;text-align:center">Entrando a la sala…</p>';pie('');
@@ -163,7 +190,7 @@ function empezar(s,verificar){
       if(yo())sel=sel.filter(c=>yo().m.includes(c));
       if(E.aviso&&avisoVisto!==null&&E.aviso.k!==avisoVisto)toast(`${E.aviso.n} confiesa que no entiende: «${blanca(E.aviso.c)}»`);
       avisoVisto=E.aviso?.k||0;
-      pintar();
+      pintar();anunciarZar();
     },
     presentes:p=>{aqui=p;if(E)pintar()},
     conexion:ok=>{enLinea=ok;if(E)pintar()}
@@ -179,6 +206,7 @@ document.addEventListener('visibilitychange',noDormir);
 const hacer=async fn=>{try{return await sala.actuar(fn)}catch(e){mostrarError(e);return false}};
 
 // ---------- Piezas ----------
+function fondoZar(si){document.body.classList.toggle('zar',si);document.querySelector('meta[name=theme-color]').content=si?'#ffd21f':'#111111'}
 function pie(html){$('pie').hidden=!html;$('pie').firstElementChild.innerHTML=html}
 function negraHTML(i,blancas=[],pista=true){
   const {partes,extra}=C.completar(i,blancas,E.idioma),n=C.pick(i);
@@ -187,7 +215,7 @@ function negraHTML(i,blancas=[],pista=true){
 const punto=id=>aqui.includes(id)?'':' <small>(sin conexión)</small>';
 function genteHTML({puntos=true,quitar=false}={}){
   const g=puntos?C.posiciones(E):E.jug;
-  return `<ul class="gente">${g.map(j=>`<li><span>${esc(j.n)}${j.id===sala.yo&&!mesa?' <small>(tú)</small>':''}${j.id===E.zar?' <small>· Card Czar</small>':''}${punto(j.id)}</span>${puntos?`<b class="pt">${j.p}</b>`:''}${quitar&&j.id!==sala.yo?`<button data-a="quitar" data-id="${esc(j.id)}" aria-label="Quitar a ${esc(j.n)}">Quitar</button>`:''}</li>`).join('')}</ul>`;
+  return `<ul class="gente">${g.map(j=>`<li><span>${esc(j.n)}${j.id===sala.yo&&!mesa?' <small>(tú)</small>':''}${j.id===E.zar?' <small class="es-zar">Card Czar</small>':''}${punto(j.id)}</span>${puntos?`<b class="pt">${j.p}</b>`:''}${quitar&&j.id!==sala.yo?`<button data-a="quitar" data-id="${esc(j.id)}" aria-label="Quitar a ${esc(j.n)}">Quitar</button>`:''}</li>`).join('')}</ul>`;
 }
 const invitar=()=>`<div class="qr">${qrSVG(enlaceSala(location.href,sala.codigo))}</div><div class="codigo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
 // Volver al torneo no saca de la partida: al abrir otra vez el juego se regresa al mismo puesto
@@ -197,9 +225,9 @@ const metaTxt=m=>m?`${m} puntos`:'Hasta acabar las cartas';
 
 // ---------- Pantallas ----------
 function pintar(){
-  app.className=mesa?'ancha':'';
+  app.className=mesa?'ancha':'';fondoZar(soyZar());
   const corte=enLinea?'':'<div class="aviso">Sin conexión. Lo que juegues se envía al volver la señal.</div>';
-  const barra=E.fase==='sala'?'':`<div class="barra"><span>${E.fase==='fin'?'Fin de la partida':`Ronda ${E.ronda} · Card Czar: <b>${esc(nombre(E.zar))}</b>`}</span><button data-a="menu">Opciones</button></div>`;
+  const barra=E.fase==='sala'?'':`<div class="barra"><span>${E.fase==='fin'?'Fin de la partida':`Ronda ${E.ronda}`}</span><button data-a="menu">Opciones</button></div>${['jugar','juzgar'].includes(E.fase)?`<div class="zar-franja">${soyZar()?'Eres el Card Czar':`Card Czar: ${esc(nombre(E.zar))}`}</div>`:''}`;
   let p='';
   const v=({sala:vSala,jugar:vJugar,juzgar:vJuzgar,resultado:vResultado,fin:vFin})[E.fase]();
   if(Array.isArray(v)){p=v[1];app.innerHTML=corte+barra+v[0]}else app.innerHTML=corte+barra+v;
@@ -218,7 +246,7 @@ function vSala(){
 function vJugar(){
   const j=yo(),n=C.pick(E.negra),f=C.faltan(E).map(x=>x.n),espera=`<p>Falta${f.length>1?'n':''} <b>${esc(lista(f))}</b>.</p>`;
   if(mesa)return`<div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}<h2>Puntos</h2>${genteHTML()}`;
-  if(j.id===E.zar)return[`<h2 style="margin-top:0">Eres el Card Czar. Lee la carta en voz alta.</h2><div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}`,
+  if(j.id===E.zar)return[`<h2 style="margin-top:0">Lee la carta en voz alta</h2><div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}`,
     E.jugadas.length?'<button data-a="noesperar">No esperar a los que faltan</button>':''];
   const ya=E.jugadas.find(x=>x.id===j.id);
   const mano=j.m.map(c=>{const k=sel.indexOf(c);return`<button class="carta blanca" data-c="${c}" aria-pressed="${k>=0}" ${ya?'disabled style="opacity:1"':''}>${esc(blanca(c))}${k>=0&&n>1?`<i>${k+1}</i>`:''}${nuevas.includes(c)?'<em>Nueva</em>':''}</button>`}).join('');
