@@ -139,3 +139,34 @@ test('la página y los módulos nuevos usan la misma versión que sw.js y se gua
     }
   }
 });
+
+test('tarjetas propias: se limpian, no se repiten y entran al mazo', () => {
+  assert.equal(C.limpiarTarjeta('b', '  Mi   suegra_ '), 'Mi suegra.');
+  assert.equal(C.limpiarTarjeta('b', '¿Qué?'), '¿Qué?');
+  assert.equal(C.limpiarTarjeta('n', 'Odio ____ y __'), 'Odio _ y _');
+  assert.equal(C.limpiarTarjeta('n', '_ _ _ _ a'), ''); assert.equal(C.limpiarTarjeta('n', ' _ '), ''); assert.equal(C.limpiarTarjeta('b', ' '), '');
+  let s = C.agregarTarjetas(mesa(3), [{ k: 'b', t: 'Mi suegra' }, { k: 'b', t: 'mi SUEGRA.' }, { k: 'n', t: 'Odio _ y _.' }, { k: 'b', t: BLANCAS_ES[0] }, { k: 'z', t: 'no' }]);
+  assert.deepEqual(s.prop, [{ k: 'b', t: 'Mi suegra.' }, { k: 'n', t: 'Odio _ y _.' }]);
+  assert.equal(C.agregarTarjetas(s, [{ k: 'b', t: 'Mi suegra' }]), null);
+  s = C.iniciar(s);
+  assert.ok([...s.mb, ...s.jug.flatMap(j => j.m)].includes(1000)); assert.ok([...s.mn, s.negra].includes(1001)); sinRepetir(s);
+  assert.equal(C.pick(1001, s.prop), 2);
+  assert.deepEqual(C.completar(1001, [1000, 1000], 'en', s.prop).partes.map(p => p.t).join(''), 'Odio Mi suegra y Mi suegra.');
+});
+
+test('tarjeta propia a mitad de partida: se suma al mazo, se quita desde la siguiente', () => {
+  const s = C.iniciar(mesa(3)), a = C.agregarTarjetas(s, [{ k: 'b', t: 'Nueva' }, { k: 'n', t: '¿Quién fue?' }]);
+  assert.equal(a.mb.length, s.mb.length + 1); assert.equal(a.mn.length, s.mn.length + 1); sinRepetir(a);
+  const q = C.quitarTarjeta(a, 'b', 'Nueva.');
+  assert.deepEqual(q.mb, a.mb); assert.equal(C.blanca(q, 1000), 'Nueva.'); assert.equal(C.quitarTarjeta(q, 'b', 'Nueva.'), null);
+  const r = C.agregarTarjetas(q, [{ k: 'b', t: 'Nueva' }]); assert.deepEqual(r.mb, a.mb); assert.equal(r.prop.length, 2);
+  const otra = C.iniciar({ ...q, fase: 'fin' });
+  assert.deepEqual(otra.prop, [{ k: 'n', t: '¿Quién fue?' }]); assert.ok(![...otra.mb, ...otra.jug.flatMap(j => j.m)].some(c => c >= 1000));
+  assert.ok([...otra.mn, otra.negra].includes(1000));
+});
+
+test('con el máximo de tarjetas propias la sala cabe en Firebase, y una sala vieja sin ellas sigue', () => {
+  const s = C.agregarTarjetas(mesa(16), Array.from({ length: 200 }, (_, i) => ({ k: i % 2 ? 'b' : 'n', t: ('"' + i + '" ').repeat(40) })));
+  assert.equal(s.prop.length, C.MAX_PROPIAS); assert.ok(JSON.stringify(C.iniciar(s)).length < 60000);
+  const v = mesa(3); delete v.prop; assert.equal(C.iniciar(v).prop.length, 0); assert.equal(C.agregarTarjetas(v, [{ k: 'b', t: 'Hola' }]).prop.length, 1);
+});

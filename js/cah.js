@@ -6,20 +6,63 @@
 // Estado: fase 'sala' → 'jugar' → 'juzgar' → 'resultado' → … → 'fin'.
 //   jug: [{id, n: nombre, p: puntos, m: mano}] en orden de turno; zar: id del Card Czar;
 //   idioma: 'es' o 'en' (las cartas son las mismas, en el mismo orden; solo cambia el texto);
-//   negra: posición en NEGRAS; jugadas: [{id, c: [blancas]}]; mb / mn: mazos por repartir.
-import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.17.0';
-import { NEGRAS_ES, BLANCAS_ES } from './cahes.js?v=3.17.0';
+//   negra: posición en NEGRAS; jugadas: [{id, c: [blancas]}]; mb / mn: mazos por repartir;
+//   prop: tarjetas escritas por los jugadores [{k: 'n' o 'b', t: texto, x: 1 si se quitó}]. En los
+//   mazos y las manos, la tarjeta propia i es el número PROPIA + i.
+import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.18.0';
+import { NEGRAS_ES, BLANCAS_ES } from './cahes.js?v=3.18.0';
 
 export const MANO = 10, MINIMO = 3, MAXIMO = 16, METAS = [5, 7, 10, 0]; // 0 = hasta acabar las cartas
 
-export const pick = i => /haiku/i.test(NEGRAS[i]) ? 3 : Math.max(1, NEGRAS[i].split('_').length - 1);
+export const PROPIA = 1000, MAX_PROPIAS = 150, LARGO_TARJETA = 120;
+const espacios = t => Math.max(1, t.split('_').length - 1);
+export const pick = (i, prop = []) => i >= PROPIA ? espacios(prop[i - PROPIA].t) : /haiku/i.test(NEGRAS[i]) ? 3 : espacios(NEGRAS[i]);
 
 // Textos de las cartas en un idioma. Las salas creadas antes de la versión en español no tienen idioma.
 export const IDIOMAS = ['es', 'en'];
 export const textos = idioma => idioma === 'es' ? { negras: NEGRAS_ES, blancas: BLANCAS_ES } : { negras: NEGRAS, blancas: BLANCAS };
 
+export const blanca = (s, c) => c >= PROPIA ? s.prop[c - PROPIA].t : textos(s.idioma).blancas[c];
+
+// Arregla el texto de una tarjeta escrita a mano; '' si no sirve. Las blancas terminan en punto,
+// como las del juego; las negras tienen máximo 3 espacios «_».
+export function limpiarTarjeta(k, texto) {
+  let t = String(texto || '').replace(/[\u0000-\u001f\u007f]/g, ' ');
+  t = k === 'n' ? t.replace(/_+/g, '_') : t.replace(/_/g, ' ');
+  t = t.replace(/\s+/g, ' ').trim().slice(0, LARGO_TARJETA).trim();
+  if (!/[\p{L}\p{N}]/u.test(t) || t.split('_').length > 4) return '';
+  return k === 'b' && /[\p{L}\p{N})]$/u.test(t) ? t + '.' : t;
+}
+const llave = (k, t) => k + t.toLocaleLowerCase('es').replace(/[.\s]+$/, '');
+
+// Suma tarjetas propias a la sala. A mitad de partida entran revueltas en el mazo que queda.
+export function agregarTarjetas(s, tarjetas, azar = Math.random) {
+  const e = copia(s), p = e.prop ??= [], { negras, blancas } = textos(e.idioma);
+  const hay = new Set([...negras.map(t => llave('n', t)), ...blancas.map(t => llave('b', t)), ...p.filter(x => !x.x).map(x => llave(x.k, x.t))]);
+  let vivas = p.filter(x => !x.x).length, cambio = false;
+  for (const { k, t: crudo } of tarjetas) {
+    const t = limpiarTarjeta(k, crudo);
+    if (!['n', 'b'].includes(k) || !t || hay.has(llave(k, t)) || vivas >= MAX_PROPIAS) continue;
+    hay.add(llave(k, t)); vivas++; cambio = true;
+    const previa = p.find(x => x.x && x.k === k && x.t === t);
+    if (previa) { delete previa.x; continue; } // se había quitado: sigue en el mazo de esta partida
+    p.push({ k, t });
+    if (enJuego(e)) { const m = k === 'n' ? e.mn : e.mb; m.splice(Math.floor(azar() * (m.length + 1)), 0, PROPIA + p.length - 1); }
+  }
+  return cambio ? e : null;
+}
+
+// Quitarla vale desde la próxima partida: en la actual ya puede estar en la mano de alguien.
+export function quitarTarjeta(s, k, t) {
+  const i = (s.prop || []).findIndex(x => !x.x && x.k === k && x.t === t);
+  if (i < 0) return null;
+  const e = copia(s);
+  e.prop[i].x = 1;
+  return e;
+}
+
 export function nueva(meta = 7, idioma = 'es') {
-  return { fase: 'sala', meta, idioma, ronda: 0, jug: [], zar: null, negra: null, jugadas: [], abiertas: 0, gana: null, mb: [], mn: [], motivo: null, aviso: null };
+  return { fase: 'sala', meta, idioma, ronda: 0, jug: [], zar: null, negra: null, jugadas: [], abiertas: 0, gana: null, mb: [], mn: [], motivo: null, aviso: null, prop: [] };
 }
 
 function barajar(lista, azar) {
@@ -74,9 +117,10 @@ export function cambiarIdioma(s, idioma) {
 
 export function iniciar(s, azar = Math.random) {
   if (!['sala', 'fin'].includes(s.fase) || s.jug.length < MINIMO) return null;
-  const e = { ...nueva(s.meta, s.idioma || 'en'), jug: s.jug.map(j => ({ id: j.id, n: j.n, p: 0, m: [] })) };
-  e.mb = barajar(BLANCAS.map((_, i) => i), azar);
-  e.mn = barajar(NEGRAS.map((_, i) => i), azar);
+  const prop = (s.prop || []).filter(x => !x.x), propias = k => prop.flatMap((x, i) => x.k === k ? [PROPIA + i] : []);
+  const e = { ...nueva(s.meta, s.idioma || 'en'), prop, jug: s.jug.map(j => ({ id: j.id, n: j.n, p: 0, m: [] })) };
+  e.mb = barajar([...BLANCAS.keys(), ...propias('b')], azar);
+  e.mn = barajar([...NEGRAS.keys(), ...propias('n')], azar);
   e.jug.forEach(j => rellenarMano(e, j));
   return ronda(e, Math.floor(azar() * e.jug.length));
 }
@@ -89,7 +133,7 @@ function ronda(e, turno) {
   if (e.jug.length < MINIMO) return acabar(e, 'gente');
   if (!e.mn.length) return acabar(e, 'negras');
   e.negra = e.mn.pop();
-  if (e.jug.some(j => j.m.length < pick(e.negra))) return acabar(e, 'blancas');
+  if (e.jug.some(j => j.m.length < pick(e.negra, e.prop))) return acabar(e, 'blancas');
   e.zar = e.jug[turno % e.jug.length].id;
   Object.assign(e, { fase: 'jugar', ronda: e.ronda + 1, jugadas: [], abiertas: 0, gana: null });
   return e;
@@ -104,7 +148,7 @@ function aJuzgar(e, azar) {
 export function jugar(s, id, cartas, azar = Math.random) {
   const j = jugador(s, id);
   if (s.fase !== 'jugar' || !j || id === s.zar || s.jugadas.some(x => x.id === id)) return null;
-  if (cartas.length !== pick(s.negra) || new Set(cartas).size !== cartas.length || !cartas.every(c => j.m.includes(c))) return null;
+  if (cartas.length !== pick(s.negra, s.prop) || new Set(cartas).size !== cartas.length || !cartas.every(c => j.m.includes(c))) return null;
   const e = copia(s), yo = jugador(e, id);
   yo.m = yo.m.filter(c => !cartas.includes(c));
   rellenarMano(e, yo);
@@ -180,8 +224,8 @@ export function retirar(s, id, azar = Math.random) {
 
 // Texto de la carta negra con las blancas puestas: [{t, b}] (b = viene de una carta blanca).
 // Las que no caben en un espacio (preguntas, haiku) quedan en `extra`.
-export function completar(negra, cartas, idioma) {
-  const { negras, blancas } = textos(idioma), trozos = negras[negra].split('_'), puestas = cartas.map(c => blancas[c]);
+export function completar(negra, cartas, idioma, prop = []) {
+  const trozos = (negra >= PROPIA ? prop[negra - PROPIA].t : textos(idioma).negras[negra]).split('_'), puestas = cartas.map(c => blanca({ idioma, prop }, c));
   const partes = [];
   trozos.forEach((t, i) => {
     if (t) partes.push({ t, b: false });

@@ -23,17 +23,18 @@ h2{font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:26px 0 10px;font
 p{margin:0 0 12px}
 .mut{color:var(--mut);font-size:15px}
 a{color:inherit}
-button,input{font:inherit;font-weight:700;font-size:17px;line-height:1.2}
+button,input,textarea{font:inherit;font-weight:700;font-size:17px;line-height:1.2}
 button{min-height:48px;border:2px solid var(--n);border-radius:10px;background:var(--b);color:var(--n);padding:10px 16px;cursor:pointer;touch-action:manipulation}
 button.pri{background:var(--n);color:var(--b)}
 button:disabled{opacity:.4;cursor:default}
 button.txt{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;font-size:15px}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1668e3;outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #1668e3;outline-offset:2px}
 .col{display:grid;gap:10px}
 .fila{display:flex;gap:10px;flex-wrap:wrap}
 .fila>*{flex:1 1 0}
 label{display:block;font-weight:700;margin:0 0 6px}
 input{width:100%;min-height:50px;border:2px solid var(--n);border-radius:10px;padding:10px 14px;background:var(--b);color:var(--n);font-weight:500;font-size:18px}
+textarea{display:block;width:100%;min-height:96px;border:2px solid var(--n);border-radius:10px;padding:12px 14px;background:var(--b);color:var(--n);font-weight:500;font-size:18px;line-height:1.3;resize:vertical}
 .volver{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .sep{border:0;border-top:2px solid var(--linea);margin:24px 0}
 .barra{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:15px}
@@ -81,7 +82,18 @@ button.blanca{display:flex;align-items:flex-start}
 #anuncio{position:fixed;inset:0;z-index:8;width:100%;border:0;border-radius:0;background:var(--n);color:var(--b);display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;font-size:20px}
 #anuncio b{font-size:clamp(44px,14vw,96px);line-height:1;letter-spacing:-.03em;max-width:100%;overflow-wrap:anywhere}
 #anuncio.mio{background:var(--zar);color:var(--n)}
-#toast{position:fixed;left:16px;right:16px;top:16px;margin:0 auto;max-width:528px;background:var(--b);border:2px solid var(--n);border-radius:12px;padding:12px 14px;z-index:9}
+/* Tarjetas propias */
+#tarjetas .muestra{min-height:110px;font-size:19px}
+#tarjetas .blanca.muestra{border-color:var(--linea)}
+#tarjetas .vacia{opacity:.55;font-weight:500}
+.propias{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.propias li{display:flex;align-items:center;gap:10px;border-radius:10px;padding:8px 8px 8px 14px;background:var(--b);font-weight:700;font-size:16px}
+.propias li.n{background:var(--n);color:var(--b)}
+.propias span{flex:1;min-width:0;overflow-wrap:anywhere}
+.propias button{min-height:44px;padding:6px 12px;font-size:14px;color:var(--n)}
+.error{font-weight:700;color:#a80f0f;margin:0}
+.zar .error{color:#7d0000}
+#toast{position:fixed;inset:16px 16px auto;margin:0 auto;width:auto;max-width:528px;color:var(--n);background:var(--b);border:2px solid var(--n);border-radius:12px;padding:12px 14px;z-index:9}
 dialog{border:0;border-radius:16px;padding:20px;width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--n);background:var(--mesa)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 @media(min-width:768px){
@@ -97,20 +109,21 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="app" aria-live="off"></div>
 <div class="pie" id="pie" hidden><div></div></div>
 <button id="anuncio" hidden></button>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
+<dialog id="tarjetas" aria-labelledby="tarTit"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.17.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.17.0";
-import*as C from"../js/cah.js?v=3.17.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.17.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.18.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.18.0";
+import*as C from"../js/cah.js?v=3.18.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.18.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // E: estado de la partida; mesa: este aparato es solo pantalla; sel: cartas marcadas en este celular
-let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[],zarVisto='';
+let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[],zarVisto='',sumadas=false;
 const yo=()=>E&&sala&&!mesa?C.jugador(E,sala.yo):null;
-const blanca=c=>C.textos(E.idioma).blancas[c];
+const blanca=c=>C.blanca(E,c);
 const nombre=id=>C.jugador(E,id)?.n||'Alguien que se fue';
 const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
 
@@ -121,7 +134,8 @@ const ERRORES={
   red:'No hay conexión con la sala. Revisa el internet e intenta de nuevo.'
 };
 let tToast;
-function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tToast);tToast=setTimeout(()=>e.hidden=true,5000)}
+// Como popover queda encima de las ventanas abiertas (menú, tarjetas); sin soporte, sale igual al frente de la página
+function toast(t){const e=$('toast'),pop=x=>{try{e[x]?.()}catch{}};pop('hidePopover');e.textContent=t;e.hidden=false;pop('showPopover');clearTimeout(tToast);tToast=setTimeout(()=>{pop('hidePopover');e.hidden=true},5000)}
 const mostrarError=e=>{console.warn(e);toast(ERRORES[e.code]||ERRORES.red)};
 
 // Al empezar cada ronda (o si cambia a la mitad) se anuncia a pantalla completa quién es el Card Czar
@@ -150,6 +164,7 @@ function inicio(){
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tus cartas.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
   :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>
   <hr class="sep"><h2>¿Tienes un iPad o un computador en la mesa?</h2><p class="mut">Úsalo como pantalla para todos: muestra el QR, la carta negra y los puntos, sin ocupar un puesto.</p><button data-a="mesa" style="width:100%">Usar como pantalla de la mesa</button>`}
+  <hr class="sep"><h2>Tarjetas propias</h2><p class="mut">Escribe tus blancas y negras. Se guardan en este celular y entran en cada partida que juegues.</p><button type="button" data-a="tarjetas" style="width:100%">${misTarjetas().length?`Ver o crear tarjetas (${misTarjetas().length})`:'Crear tarjetas'}</button>
   <p class="mut" style="margin-top:32px">Juego original de <a href="https://cardsagainsthumanity.com">Cards Against Humanity</a>, con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">Creative Commons BY-NC-SA 2.0</a>. Adaptación gratuita y no oficial.</p>`;
   $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
   if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n)unirse(c,n)};
@@ -174,7 +189,7 @@ const unirse=(cod,n)=>conBoton(async()=>{
   empezar(s,true);
 });
 function empezar(s,verificar){
-  sala=s;E=null;sel=[];ultimaRonda=0;avisoVisto=null;zarVisto='';
+  sala=s;E=null;sel=[];ultimaRonda=0;avisoVisto=null;zarVisto='';sumadas=false;
   guardar('cah_sala',JSON.stringify({codigo:s.codigo,mesa}));
   history.replaceState(null,'',enlaceSala(location.href,s.codigo));
   app.innerHTML='<p style="margin-top:40vh;text-align:center">Entrando a la sala…</p>';pie('');
@@ -191,6 +206,7 @@ function empezar(s,verificar){
       if(E.aviso&&avisoVisto!==null&&E.aviso.k!==avisoVisto)toast(`${E.aviso.n} confiesa que no entiende: «${blanca(E.aviso.c)}»`);
       avisoVisto=E.aviso?.k||0;
       pintar();anunciarZar();
+      if(!sumadas){sumadas=true;if(!mesa&&misTarjetas().length)hacer(s=>C.agregarTarjetas(s,misTarjetas()))}
     },
     presentes:p=>{aqui=p;if(E)pintar()},
     conexion:ok=>{enLinea=ok;if(E)pintar()}
@@ -209,7 +225,7 @@ const hacer=async fn=>{try{return await sala.actuar(fn)}catch(e){mostrarError(e)
 function fondoZar(si){document.body.classList.toggle('zar',si);document.querySelector('meta[name=theme-color]').content=si?'#ffd21f':'#111111'}
 function pie(html){$('pie').hidden=!html;$('pie').firstElementChild.innerHTML=html}
 function negraHTML(i,blancas=[],pista=true){
-  const {partes,extra}=C.completar(i,blancas,E.idioma),n=C.pick(i);
+  const {partes,extra}=C.completar(i,blancas,E.idioma,E.prop),n=C.pick(i,E.prop);
   return `<div>${partes.map(p=>!p.b?esc(p.t):p.t===null?'<span class="hueco"></span>':`<u>${esc(p.t)}</u>`).join('')}</div>${extra.length?`<div class="extra">${extra.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${pista&&n>1?`<div class="pick">${E.idioma==='es'?'ELIGE':'PICK'} <b>${n}</b></div>`:''}`;
 }
 const punto=id=>aqui.includes(id)?'':' <small>(sin conexión)</small>';
@@ -221,6 +237,7 @@ const invitar=()=>`<div class="qr">${qrSVG(enlaceSala(location.href,sala.codigo)
 // Volver al torneo no saca de la partida: al abrir otra vez el juego se regresa al mismo puesto
 const volver='<a href="../" class="volver">← Torneo de Mesa</a>';
 const idiomaHTML=()=>`<div class="fila metas">${[['es','Español'],['en','Inglés (original)']].map(([l,t])=>`<button data-a="idioma" data-l="${l}" aria-pressed="${(E.idioma||'en')===l}">${t}</button>`).join('')}</div>`;
+const propiasHTML=()=>{const n=(E.prop||[]).filter(x=>!x.x).length;return`<p class="mut">${n?`Entre todos hay ${n} ${n===1?'tarjeta propia':'tarjetas propias'} en el mazo.`:'Escriban sus propias blancas y negras.'}</p>${mesa?'<p class="mut">Se crean desde el celular de cada persona.</p>':'<button data-a="tarjetas" style="width:100%">Crear tarjetas</button>'}`};
 const metaTxt=m=>m?`${m} puntos`:'Hasta acabar las cartas';
 
 // ---------- Pantallas ----------
@@ -239,12 +256,13 @@ function vSala(){
   return[`${volver}<div class="dos"><div><h2 style="margin-top:16px">Escaneen para entrar</h2>${invitar()}</div>
   <div><h2>En la sala: ${E.jug.length}</h2>${E.jug.length?genteHTML({puntos:false,quitar:true}):'<p class="mut">Todavía no ha entrado nadie.</p>'}
   <h2>Cartas en</h2>${idiomaHTML()}
+  <h2>Tarjetas propias</h2>${propiasHTML()}
   <h2>La partida termina a los</h2><div class="fila metas">${C.METAS.map(m=>`<button data-a="meta" data-m="${m}" aria-pressed="${E.meta===m}" ${m?'':'style="flex-basis:100%"'}>${metaTxt(m)}</button>`).join('')}</div>
   <button class="txt" data-a="salir">Salir de la sala</button></div></div>`,
   `<button class="pri" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${f} para empezar`:'Repartir las cartas'}</button>`];
 }
 function vJugar(){
-  const j=yo(),n=C.pick(E.negra),f=C.faltan(E).map(x=>x.n),espera=`<p>Falta${f.length>1?'n':''} <b>${esc(lista(f))}</b>.</p>`;
+  const j=yo(),n=C.pick(E.negra,E.prop),f=C.faltan(E).map(x=>x.n),espera=`<p>Falta${f.length>1?'n':''} <b>${esc(lista(f))}</b>.</p>`;
   if(mesa)return`<div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}<h2>Puntos</h2>${genteHTML()}`;
   if(j.id===E.zar)return[`<h2 style="margin-top:0">Lee la carta en voz alta</h2><div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}`,
     E.jugadas.length?'<button data-a="noesperar">No esperar a los que faltan</button>':''];
@@ -280,21 +298,82 @@ function pintarMenu(){
   ${volver}<p class="mut">Conservas tu puesto y tus cartas: vuelve a abrir Cartas para seguir.</p>
   <h2>Invitar a alguien más</h2>${invitar()}<h2>Puntos</h2><p class="mut">Termina: ${E.meta?`a los ${E.meta} puntos`:'al acabar las cartas'}.</p>${genteHTML({quitar:true})}
   <h2>Cartas en</h2>${idiomaHTML()}<p class="mut" style="margin-top:8px">Cambia para todos, sin perder la partida.</p>
+  <h2>Tarjetas propias</h2>${propiasHTML()}
   <div class="col" style="margin-top:16px">${['jugar','juzgar'].includes(E.fase)?'<button data-a="saltar">Saltar esta ronda</button>':''}<button data-a="salir">Salir de la partida</button></div>`;
 }
+
+// ---------- Tarjetas propias: viven en este celular y se suman a la sala al entrar ----------
+const MAX_MIAS=60;
+let tipo='b';
+function misTarjetas(){try{const a=JSON.parse(leer('cah_tarjetas')||'[]');return Array.isArray(a)?a.filter(x=>x&&['n','b'].includes(x.k)&&typeof x.t==='string'):[]}catch{return[]}}
+function abrirTarjetas(){
+  $('tarjetas').innerHTML=`<div class="barra"><span><b id="tarTit" style="font-size:20px">Tarjetas propias</b></span><button data-a="cerrar-tarjetas">Cerrar</button></div>
+  <form id="ft" class="col"><div class="fila metas"><button type="button" data-tipo="b">Blanca</button><button type="button" data-tipo="n">Negra</button></div>
+  <label for="tt" style="margin:4px 0 0"></label><textarea id="tt" maxlength="${C.LARGO_TARJETA}"></textarea>
+  <button type="button" data-a="espacio">Poner un espacio ____</button>
+  <div class="carta muestra" aria-hidden="true"></div><p class="error" role="alert" hidden></p>
+  <button class="pri" id="tg">Agregar tarjeta</button></form><h2></h2><p class="mut" id="tn"></p><ul class="propias"></ul>`;
+  $('tt').oninput=()=>{errorTarjeta('');muestra()};
+  $('ft').onsubmit=e=>{e.preventDefault();agregarMia()};
+  ponerTipo(tipo);listaMias();$('tarjetas').showModal();
+}
+const errorTarjeta=t=>{const p=$('tarjetas').querySelector('.error');p.textContent=t;p.hidden=!t};
+function ponerTipo(k){
+  tipo=k;const d=$('tarjetas');
+  d.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===k));
+  d.querySelector('label').textContent=k==='n'?'Una pregunta, o una frase con espacios para llenar':'Una respuesta';
+  $('tt').placeholder=k==='n'?'Lo que arruinó la fiesta fue _.':'Llegar tarde a mi propia boda.';
+  d.querySelector('[data-a=espacio]').hidden=k!=='n';errorTarjeta('');muestra();
+}
+function muestra(){
+  const m=$('tarjetas').querySelector('.muestra'),t=C.limpiarTarjeta(tipo,$('tt').value);
+  m.className=`carta muestra ${tipo==='n'?'negra':'blanca'}`;
+  const n=t.split('_').length-1;
+  m.innerHTML=t?`<div>${tipo==='n'?esc(t).split('_').join('<span class="hueco"></span>'):esc(t)}</div>${tipo==='n'&&n>1?`<div class="pick">ELIGE <b>${n}</b></div>`:''}`:'<div class="vacia">Así se verá tu tarjeta</div>';
+}
+function listaMias(){
+  const a=misTarjetas(),d=$('tarjetas');
+  d.querySelector('h2').textContent=a.length?`Tus tarjetas: ${a.length}`:'';
+  $('tn').textContent=a.length?'Guardadas en este celular. Si quitas una a mitad de partida, sale desde la siguiente.':'';
+  d.querySelector('.propias').innerHTML=a.map((x,i)=>`<li class="${x.k}"><span>${esc(x.t).replace(/_/g,'____')}</span><button data-a="borrar-mia" data-i="${i}" aria-label="Quitar: ${esc(x.t)}">Quitar</button></li>`).reverse().join('');
+}
+async function agregarMia(){
+  const crudo=$('tt').value,t=C.limpiarTarjeta(tipo,crudo),a=misTarjetas(),k=tipo;
+  if(!t)return errorTarjeta(crudo.split(/_+/).length>4?'Una negra puede tener máximo 3 espacios.':'Escribe el texto de la tarjeta.');
+  if(a.length>=MAX_MIAS)return errorTarjeta(`Puedes guardar hasta ${MAX_MIAS} tarjetas. Quita alguna para agregar otra.`);
+  // La misma revisión que hace la sala: sin repetir ni las tuyas ni las del juego
+  if(!C.agregarTarjetas({...C.nueva(7,E?.idioma||'es'),prop:a.map(x=>({...x}))},[{k,t}]))return errorTarjeta('Esa tarjeta ya existe.');
+  a.push({k,t});guardar('cah_tarjetas',JSON.stringify(a));
+  if(misTarjetas().length!==a.length)return errorTarjeta('Este navegador no deja guardar tarjetas. Revisa si estás en modo privado.');
+  $('tt').value='';muestra();listaMias();$('tt').focus();
+  if(!sala)return toast('Tarjeta guardada.');
+  if((E.prop||[]).filter(x=>!x.x).length>=C.MAX_PROPIAS)return toast('Guardada, pero esta partida ya tiene el máximo de tarjetas propias.');
+  await hacer(s=>C.agregarTarjetas(s,[{k,t}]));toast('Tarjeta guardada y sumada al mazo.');
+}
+function borrarMia(i){
+  const a=misTarjetas(),[x]=a.splice(i,1);if(!x||!confirm(`¿Quitar «${x.t.replace(/_/g,'____')}»?`))return;
+  guardar('cah_tarjetas',JSON.stringify(a));listaMias();
+  if(sala)hacer(s=>C.quitarTarjeta(s,x.k,x.t));
+}
+$('tarjetas').addEventListener('close',()=>{if(!sala){const n=$('nom')?.value,c=$('cod')?.value;inicio();if($('nom')&&n!==undefined)$('nom').value=n;if($('cod')&&c)$('cod').value=c}});
 
 // ---------- Toques ----------
 async function tocar(e){
   const b=e.target.closest('button');if(!b||b.disabled||b.type==='submit'&&b.form)return;
   const d=b.dataset;
   if(d.c!==undefined){
-    const c=+d.c,n=C.pick(E.negra);
+    const c=+d.c,n=C.pick(E.negra,E.prop);
     sel=sel.includes(c)?sel.filter(x=>x!==c):n===1?[c]:sel.length<n?[...sel,c]:sel;
     return pintar();
   }
   if(d.r!==undefined){elegida=+d.r;return pintar()}
+  if(d.tipo)return ponerTipo(d.tipo);
   const id=sala?.yo,r=E?.ronda;
   switch(d.a){
+    case'tarjetas':return abrirTarjetas();
+    case'cerrar-tarjetas':return $('tarjetas').close();
+    case'borrar-mia':return borrarMia(+d.i);
+    case'espacio':{const t=$('tt'),i=t.selectionStart,j=t.selectionEnd,v=t.value,x=(/[\p{L}\p{N},]$/u.test(v.slice(0,i))?' ':'')+'_'+(/^[\p{L}\p{N}]/u.test(v.slice(j))?' ':'');t.value=(v.slice(0,i)+x+v.slice(j)).slice(0,C.LARGO_TARJETA);t.focus();t.setSelectionRange(i+x.length,i+x.length);errorTarjeta('');return muestra()}
     case'mesa':return crear('');
     case'otra-sala':history.replaceState(null,'',location.pathname);return inicio();
     case'compartir':{const url=enlaceSala(location.href,sala.codigo);
@@ -317,7 +396,7 @@ async function tocar(e){
     case'cerrar':$('menu').close();return;
   }
 }
-for(const el of[app,$('pie'),$('menu')])el.addEventListener('click',tocar);
+for(const el of[app,$('pie'),$('menu'),$('tarjetas')])el.addEventListener('click',tocar);
 
 // ---------- Arranque: si este celular ya estaba en la sala, vuelve directo ----------
 (async()=>{
