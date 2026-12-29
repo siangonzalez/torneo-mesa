@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../js/cah.js';
 import { NEGRAS, BLANCAS } from '../js/cahcartas.js';
+import { NEGRAS_ES, BLANCAS_ES } from '../js/cahes.js';
 import { nuevoCodigo, limpiarCodigo, enlaceSala, qrSVG, LARGO } from '../js/salacodigo.js';
 
 const mesa = (n, meta = 7) => { let s = C.nueva(meta); for (let i = 0; i < n; i++) s = C.entrar(s, 'u' + i, 'J' + i); return s; };
@@ -20,6 +21,22 @@ test('mazo completo y sin repetidas', () => {
   const p = NEGRAS.map((_, i) => C.pick(i));
   assert.deepEqual([1, 2, 3].map(n => p.filter(x => x === n).length), [77, 12, 1]);
   assert.ok(!BLANCAS.some(t => /TKTK|  /.test(t)));
+});
+
+test('la versión en español calza carta por carta', () => {
+  assert.equal(NEGRAS_ES.length, NEGRAS.length); assert.equal(BLANCAS_ES.length, BLANCAS.length);
+  NEGRAS.forEach((t, i) => assert.equal(NEGRAS_ES[i].split('_').length, t.split('_').length, `negra ${i}: ${NEGRAS_ES[i]}`));
+  assert.ok([...NEGRAS_ES, ...BLANCAS_ES].every(t => t.trim() === t && t.length > 1));
+  assert.equal(new Set(BLANCAS_ES).size, 508); assert.ok(!BLANCAS_ES.some(t => t.includes('_')));
+});
+
+test('cambiar de idioma no cambia las cartas y se conserva al repetir', () => {
+  const s = C.iniciar(mesa(3)), e = C.cambiarIdioma(s, 'en');
+  assert.equal(s.idioma, 'es'); assert.equal(e.idioma, 'en'); assert.deepEqual(e.jug, s.jug); assert.equal(e.negra, s.negra);
+  assert.equal(C.cambiarIdioma(e, 'en'), null); assert.equal(C.cambiarIdioma(e, 'fr'), null);
+  assert.equal(C.iniciar({ ...e, fase: 'fin' }).idioma, 'en');
+  const i = NEGRAS.indexOf('Why am I sticky?');
+  assert.deepEqual(C.completar(i, [0], 'es'), { partes: [{ t: NEGRAS_ES[i], b: false }], extra: [BLANCAS_ES[0]] });
 });
 
 test('se necesitan 3; al repartir todos tienen 10 distintas', () => {

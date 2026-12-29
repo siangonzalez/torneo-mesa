@@ -88,17 +88,17 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="toast" role="status" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.15.1";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.15.1";
-import*as C from"../js/cah.js?v=3.15.1";
-import{BLANCAS}from"../js/cahcartas.js?v=3.15.1";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.15.1";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.16.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.16.0";
+import*as C from"../js/cah.js?v=3.16.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.16.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // E: estado de la partida; mesa: este aparato es solo pantalla; sel: cartas marcadas en este celular
 let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[];
 const yo=()=>E&&sala&&!mesa?C.jugador(E,sala.yo):null;
+const blanca=c=>C.textos(E.idioma).blancas[c];
 const nombre=id=>C.jugador(E,id)?.n||'Alguien que se fue';
 const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
 
@@ -117,7 +117,7 @@ function inicio(){
   const cod=limpiarCodigo(location.search);
   app.className='';pie('');
   app.innerHTML=`<a href="../" class="volver">← Torneo de Mesa</a><h1 style="margin-top:14px">Cards Against Humanity</h1>
-  ${cod?`<p>Te invitaron a la sala <b>${cod}</b>.</p>`:'<p>Cada persona ve sus cartas en su propio celular. Las cartas están en inglés y son humor negro para adultos.</p>'}
+  ${cod?`<p>Te invitaron a la sala <b>${cod}</b>.</p>`:'<p>Cada persona ve sus cartas en su propio celular. Son cartas de humor negro para adultos, en español o en el inglés original.</p>'}
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
   <button class="pri">${cod?'Entrar a la sala':'Crear partida'}</button></form>
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tus cartas.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
@@ -137,7 +137,7 @@ async function conBoton(fn){
   const bs=[...app.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);
   try{await fn()}catch(e){mostrarError(e);bs.forEach(b=>b.disabled=false)}finally{ocupado=false}
 }
-const crear=n=>conBoton(async()=>{mesa=!n;let e=C.nueva();
+const crear=n=>conBoton(async()=>{mesa=!n;let e=C.nueva(7,leer('cah_idioma')||'es');
   const s=await crearSala(JUEGO,e);if(n)await s.actuar(x=>C.entrar(x,s.yo,n));empezar(s)});
 const unirse=(cod,n)=>conBoton(async()=>{
   const s=await abrirSala(cod,JUEGO);mesa=false;
@@ -161,7 +161,7 @@ function empezar(s,verificar){
       if(!mesa&&!yo()){salir();return toast(verificar&&!antes?'La sala está llena o ya no quedan cartas para repartir.':'Ya no estás en esta partida.')}
       if(E.ronda!==ultimaRonda){ultimaRonda=E.ronda;sel=[];elegida=null;scrollTo(0,0)}
       if(yo())sel=sel.filter(c=>yo().m.includes(c));
-      if(E.aviso&&avisoVisto!==null&&E.aviso.k!==avisoVisto)toast(`${E.aviso.n} confiesa que no entiende: «${BLANCAS[E.aviso.c]}»`);
+      if(E.aviso&&avisoVisto!==null&&E.aviso.k!==avisoVisto)toast(`${E.aviso.n} confiesa que no entiende: «${blanca(E.aviso.c)}»`);
       avisoVisto=E.aviso?.k||0;
       pintar();
     },
@@ -181,8 +181,8 @@ const hacer=async fn=>{try{return await sala.actuar(fn)}catch(e){mostrarError(e)
 // ---------- Piezas ----------
 function pie(html){$('pie').hidden=!html;$('pie').firstElementChild.innerHTML=html}
 function negraHTML(i,blancas=[],pista=true){
-  const {partes,extra}=C.completar(i,blancas),n=C.pick(i);
-  return `<div>${partes.map(p=>!p.b?esc(p.t):p.t===null?'<span class="hueco"></span>':`<u>${esc(p.t)}</u>`).join('')}</div>${extra.length?`<div class="extra">${extra.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${pista&&n>1?`<div class="pick">PICK <b>${n}</b></div>`:''}`;
+  const {partes,extra}=C.completar(i,blancas,E.idioma),n=C.pick(i);
+  return `<div>${partes.map(p=>!p.b?esc(p.t):p.t===null?'<span class="hueco"></span>':`<u>${esc(p.t)}</u>`).join('')}</div>${extra.length?`<div class="extra">${extra.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${pista&&n>1?`<div class="pick">${E.idioma==='es'?'ELIGE':'PICK'} <b>${n}</b></div>`:''}`;
 }
 const punto=id=>aqui.includes(id)?'':' <small>(sin conexión)</small>';
 function genteHTML({puntos=true,quitar=false}={}){
@@ -192,6 +192,7 @@ function genteHTML({puntos=true,quitar=false}={}){
 const invitar=()=>`<div class="qr">${qrSVG(enlaceSala(location.href,sala.codigo))}</div><div class="codigo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
 // Volver al torneo no saca de la partida: al abrir otra vez el juego se regresa al mismo puesto
 const volver='<a href="../" class="volver">← Torneo de Mesa</a>';
+const idiomaHTML=()=>`<div class="fila metas">${[['es','Español'],['en','Inglés (original)']].map(([l,t])=>`<button data-a="idioma" data-l="${l}" aria-pressed="${(E.idioma||'en')===l}">${t}</button>`).join('')}</div>`;
 const metaTxt=m=>m?`${m} puntos`:'Hasta acabar las cartas';
 
 // ---------- Pantallas ----------
@@ -209,6 +210,7 @@ function vSala(){
   const f=C.MINIMO-E.jug.length;
   return[`${volver}<div class="dos"><div><h2 style="margin-top:16px">Escaneen para entrar</h2>${invitar()}</div>
   <div><h2>En la sala: ${E.jug.length}</h2>${E.jug.length?genteHTML({puntos:false,quitar:true}):'<p class="mut">Todavía no ha entrado nadie.</p>'}
+  <h2>Cartas en</h2>${idiomaHTML()}
   <h2>La partida termina a los</h2><div class="fila metas">${C.METAS.map(m=>`<button data-a="meta" data-m="${m}" aria-pressed="${E.meta===m}" ${m?'':'style="flex-basis:100%"'}>${metaTxt(m)}</button>`).join('')}</div>
   <button class="txt" data-a="salir">Salir de la sala</button></div></div>`,
   `<button class="pri" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${f} para empezar`:'Repartir las cartas'}</button>`];
@@ -219,7 +221,7 @@ function vJugar(){
   if(j.id===E.zar)return[`<h2 style="margin-top:0">Eres el Card Czar. Lee la carta en voz alta.</h2><div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}`,
     E.jugadas.length?'<button data-a="noesperar">No esperar a los que faltan</button>':''];
   const ya=E.jugadas.find(x=>x.id===j.id);
-  const mano=j.m.map(c=>{const k=sel.indexOf(c);return`<button class="carta blanca" data-c="${c}" aria-pressed="${k>=0}" ${ya?'disabled style="opacity:1"':''}>${esc(BLANCAS[c])}${k>=0&&n>1?`<i>${k+1}</i>`:''}${nuevas.includes(c)?'<em>Nueva</em>':''}</button>`}).join('');
+  const mano=j.m.map(c=>{const k=sel.indexOf(c);return`<button class="carta blanca" data-c="${c}" aria-pressed="${k>=0}" ${ya?'disabled style="opacity:1"':''}>${esc(blanca(c))}${k>=0&&n>1?`<i>${k+1}</i>`:''}${nuevas.includes(c)?'<em>Nueva</em>':''}</button>`}).join('');
   if(ya)return`<div class="carta negra">${negraHTML(E.negra,ya.c,false)}</div><h2>Ya jugaste</h2>${espera}<h2>Tu mano</h2><div class="mano">${mano}</div>`;
   return[`<div class="carta negra">${negraHTML(E.negra,sel)}</div><h2>${n>1?`Elige ${n} cartas, en orden`:'Elige una carta'}</h2><div class="mano">${mano}</div>`,
     sel.length?`<button class="pri" data-a="jugar" ${sel.length<n?'disabled':''}>${sel.length<n?`Elige ${n-sel.length} más`:n>1?'Jugar estas cartas':'Jugar esta carta'}</button>${sel.length===1&&E.mb.length?'<button class="txt" data-a="noentiendo">No la entiendo: cambiarla</button>':''}`:''];
@@ -249,6 +251,7 @@ function pintarMenu(){
   $('menu').innerHTML=`<div class="barra"><span><b style="font-size:20px">Opciones</b></span><button data-a="cerrar">Cerrar</button></div>
   ${volver}<p class="mut">Conservas tu puesto y tus cartas: vuelve a abrir Cartas para seguir.</p>
   <h2>Invitar a alguien más</h2>${invitar()}<h2>Puntos</h2><p class="mut">Termina: ${E.meta?`a los ${E.meta} puntos`:'al acabar las cartas'}.</p>${genteHTML({quitar:true})}
+  <h2>Cartas en</h2>${idiomaHTML()}<p class="mut" style="margin-top:8px">Cambia para todos, sin perder la partida.</p>
   <div class="col" style="margin-top:16px">${['jugar','juzgar'].includes(E.fase)?'<button data-a="saltar">Saltar esta ronda</button>':''}<button data-a="salir">Salir de la partida</button></div>`;
 }
 
@@ -270,6 +273,7 @@ async function tocar(e){
       try{if(navigator.share)await navigator.share({title:'Cards Against Humanity',text:`Entra a la sala ${sala.codigo}`,url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado.')}}
       catch(x){if(x.name!=='AbortError')toast(url)}return}
     case'meta':return hacer(s=>C.cambiarMeta(s,+d.m));
+    case'idioma':guardar('cah_idioma',d.l);return hacer(s=>C.cambiarIdioma(s,d.l));
     case'iniciar':return hacer(s=>C.iniciar(s));
     case'jugar':{const c=sel;sel=[];return hacer(s=>C.jugar(s,id,c))}
     case'noentiendo':{const c=sel[0];if(!confirm('Le avisaremos a todos qué carta no entendiste. ¿La cambias?'))return;return hacer(s=>C.noEntiendo(s,id,c))}

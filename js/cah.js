@@ -5,15 +5,21 @@
 //
 // Estado: fase 'sala' → 'jugar' → 'juzgar' → 'resultado' → … → 'fin'.
 //   jug: [{id, n: nombre, p: puntos, m: mano}] en orden de turno; zar: id del Card Czar;
+//   idioma: 'es' o 'en' (las cartas son las mismas, en el mismo orden; solo cambia el texto);
 //   negra: posición en NEGRAS; jugadas: [{id, c: [blancas]}]; mb / mn: mazos por repartir.
-import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.15.1';
+import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.16.0';
+import { NEGRAS_ES, BLANCAS_ES } from './cahes.js?v=3.16.0';
 
 export const MANO = 10, MINIMO = 3, MAXIMO = 16, METAS = [5, 7, 10, 0]; // 0 = hasta acabar las cartas
 
 export const pick = i => /haiku/i.test(NEGRAS[i]) ? 3 : Math.max(1, NEGRAS[i].split('_').length - 1);
 
-export function nueva(meta = 7) {
-  return { fase: 'sala', meta, ronda: 0, jug: [], zar: null, negra: null, jugadas: [], abiertas: 0, gana: null, mb: [], mn: [], motivo: null, aviso: null };
+// Textos de las cartas en un idioma. Las salas creadas antes de la versión en español no tienen idioma.
+export const IDIOMAS = ['es', 'en'];
+export const textos = idioma => idioma === 'es' ? { negras: NEGRAS_ES, blancas: BLANCAS_ES } : { negras: NEGRAS, blancas: BLANCAS };
+
+export function nueva(meta = 7, idioma = 'es') {
+  return { fase: 'sala', meta, idioma, ronda: 0, jug: [], zar: null, negra: null, jugadas: [], abiertas: 0, gana: null, mb: [], mn: [], motivo: null, aviso: null };
 }
 
 function barajar(lista, azar) {
@@ -61,9 +67,14 @@ export function cambiarMeta(s, meta) {
   return s.fase === 'sala' && METAS.includes(meta) && s.meta !== meta ? { ...copia(s), meta } : null;
 }
 
+// Se puede cambiar en cualquier momento: cada carta tiene su equivalente en el otro idioma.
+export function cambiarIdioma(s, idioma) {
+  return IDIOMAS.includes(idioma) && (s.idioma || 'en') !== idioma ? { ...copia(s), idioma } : null;
+}
+
 export function iniciar(s, azar = Math.random) {
   if (!['sala', 'fin'].includes(s.fase) || s.jug.length < MINIMO) return null;
-  const e = { ...nueva(s.meta), jug: s.jug.map(j => ({ id: j.id, n: j.n, p: 0, m: [] })) };
+  const e = { ...nueva(s.meta, s.idioma || 'en'), jug: s.jug.map(j => ({ id: j.id, n: j.n, p: 0, m: [] })) };
   e.mb = barajar(BLANCAS.map((_, i) => i), azar);
   e.mn = barajar(NEGRAS.map((_, i) => i), azar);
   e.jug.forEach(j => rellenarMano(e, j));
@@ -169,14 +180,14 @@ export function retirar(s, id, azar = Math.random) {
 
 // Texto de la carta negra con las blancas puestas: [{t, b}] (b = viene de una carta blanca).
 // Las que no caben en un espacio (preguntas, haiku) quedan en `extra`.
-export function completar(negra, blancas) {
-  const trozos = NEGRAS[negra].split('_'), textos = blancas.map(c => BLANCAS[c]);
+export function completar(negra, cartas, idioma) {
+  const { negras, blancas } = textos(idioma), trozos = negras[negra].split('_'), puestas = cartas.map(c => blancas[c]);
   const partes = [];
   trozos.forEach((t, i) => {
     if (t) partes.push({ t, b: false });
-    if (i < trozos.length - 1) partes.push(i < textos.length ? { t: textos[i].replace(/\.$/, ''), b: true } : { t: null, b: true });
+    if (i < trozos.length - 1) partes.push(i < puestas.length ? { t: puestas[i].replace(/\.$/, ''), b: true } : { t: null, b: true });
   });
-  return { partes, extra: textos.slice(trozos.length - 1) };
+  return { partes, extra: puestas.slice(trozos.length - 1) };
 }
 
 export function posiciones(s) {
