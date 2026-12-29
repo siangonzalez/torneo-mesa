@@ -1,23 +1,15 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,onValue,update,push,get,set}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.14.0";
-import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.14.0";
-import{escHtml,cleanName}from"./text.js?v=3.14.0";
-import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.14.0";
-import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.14.0";
-import{renamePlayer}from"./players.js?v=3.14.0";
-import{undoDelete}from"./undo.js?v=3.14.0";
-import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.14.0";
-const firebaseConfig = {
-  apiKey: "AIzaSyAh_JOEu_hU-GpaJnf-rsMEa1p2hpfuy_k",
-  authDomain: "torneo-mesa.firebaseapp.com",
-  databaseURL: "https://torneo-mesa-default-rtdb.firebaseio.com",
-  projectId: "torneo-mesa",
-  storageBucket: "torneo-mesa.firebasestorage.app",
-  messagingSenderId: "541715613556",
-  appId: "1:541715613556:web:4a4ef8b65d707304238e21"
-};
+import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.15.0";
+import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.15.0";
+import{escHtml,cleanName}from"./text.js?v=3.15.0";
+import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.15.0";
+import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.15.0";
+import{renamePlayer}from"./players.js?v=3.15.0";
+import{undoDelete}from"./undo.js?v=3.15.0";
+import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.15.0";
+import{firebaseConfig}from"./firebaseconfig.js?v=3.15.0";
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const torneoRef=ref(db,ROOT_PATH);

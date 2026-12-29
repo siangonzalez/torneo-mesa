@@ -11,7 +11,7 @@
 // Al publicar una versión nueva, actualizar APP_VERSION y que coincida con los ?v= de
 // index.html y app.js (lo comprueba tests/sw.test.js).
 
-const APP_VERSION = '3.14.0';
+const APP_VERSION = '3.15.0';
 const SHELL_CACHE = `torneo-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = 'torneo-runtime-v1';
 const V = `?v=${APP_VERSION}`;
@@ -30,12 +30,19 @@ const SHELL_FILES = [
   `js/table.js${V}`,
   `js/undo.js${V}`,
   `js/padentro.js${V}`,
+  `js/firebaseconfig.js${V}`,
+  `js/sala.js${V}`,
+  `js/salacodigo.js${V}`,
+  `js/vendor/qrcode.js${V}`,
+  `js/cah.js${V}`,
+  `js/cahcartas.js${V}`,
   'manifest.webmanifest',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/favicon-32.png',
   'pa-dentro/',
+  'cartas/',
 ];
 
 const FIREBASE_SDK = [
@@ -78,9 +85,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (req.mode === 'navigate') {
-    // Pa' Dentro (el juego de retos en /pa-dentro/) se guarda aparte para no pisar la página del torneo.
-    const isGame = url.pathname.includes('/pa-dentro');
-    const pageKey = isGame ? 'pa-dentro/' : 'index.html';
+    // Los juegos con página propia se guardan aparte para no pisar la página del torneo.
+    const game = ['pa-dentro/', 'cartas/'].find(g => url.pathname.includes('/' + g));
+    const pageKey = game || 'index.html';
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
@@ -88,7 +95,7 @@ self.addEventListener('fetch', event => {
         shell.put(pageKey, fresh.clone());
         return fresh;
       } catch {
-        if (isGame) return (await caches.match('pa-dentro/')) || Response.error();
+        if (game) return (await caches.match(game)) || Response.error();
         return (await caches.match('index.html')) || (await caches.match('./')) || Response.error();
       }
     })());

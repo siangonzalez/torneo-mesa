@@ -18,16 +18,21 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `table.js` — juegos que tiene cada jugador y juegos disponibles según el anfitrión.
   - `undo.js` — deshacer un borrado (partida, reinicio, torneo cancelado, jugador, juego del catálogo, frase) sobre el estado actual.
   - `padentro.js` — partida guardada de Pa' Dentro (marcador por nombre, retomar, cambiar jugadores o modo, quién toma en las cartas de grupo).
+  - `cah.js` — reglas de Cards Against Humanity (manos, rondas, Card Czar, puntos). `cahcartas.js` — textos de las cartas (licencia CC BY-NC-SA 2.0: con crédito y sin cobrar; agregar solo al final).
+  - `salacodigo.js` — código de sala, enlace y QR (usa `vendor/qrcode.js`, MIT, sin modificar).
   - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
   - `dice.js` — SVG y valores de los dados.
   - `text.js` — `escHtml` y `cleanName`.
 - `sw.js` — service worker (offline). `pa-dentro/` — juego de fiesta aparte, enlazado desde la barra superior.
+- `cartas/` — Cards Against Humanity, cada persona en su celular.
+- `js/sala.js` — **salas reutilizables**: conecta varios celulares a la misma partida por Firebase. Para un juego nuevo: `crearSala`/`abrirSala`, `escuchar`, `actuar(fn pura)`; las reglas del juego van en un módulo puro como `cah.js`. Usa sesión anónima en una app de Firebase aparte, sin tocar la sesión del torneo.
+- `js/firebaseconfig.js` — configuración pública de Firebase compartida.
 - `database.rules.json` — reglas de RTDB (copia de las publicadas en la consola de Firebase).
 - `tests/` — `node --test`.
 
 ## Reglas al cambiar algo
 
-1. **Versión**: al publicar, subir la versión en los 5 lugares a la vez: `?v=X` en `index.html`, el import de `pa-dentro/index.html`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `npm test` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
+1. **Versión**: al publicar, subir la versión en todos los lugares a la vez: `?v=X` en `index.html`, `pa-dentro/index.html`, `cartas/index.html`, `js/sala.js`, `js/salacodigo.js` y `js/cah.js`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `npm test` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
 2. **Seguridad**: todo texto del usuario pasa por `escHtml` al pintar HTML. Los nombres se pasan a los botones con `data-*` (`this.dataset.pn`), nunca dentro del string del onclick.
 3. **Nombres como llave**: el nombre del jugador es la llave en partidas, equipos, archivo, fotos, frases, baño, colecciones y anfitrión. Si se agrega un campo nuevo que guarde nombres, actualizar `renamePlayer` en `players.js` y su prueba.
 4. **Claves de Firebase**: los nombres en claves de mapas se codifican con `encodeKey` (tildes, puntos, etc.).
@@ -39,6 +44,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
 - `torneo_v2` — estado del torneo: `name`, `system`, `bestN`, `_tournamentStarted`, `players` (roster permanente), `activePlayers` (torneo actual), `games` y `archive` (push keys; los viejos son arrays numéricos), `catalog`, `quotes` y `quotesSeeded`, `bathroom` (idas al baño, se reinicia al cerrar), `collections` (juegos de cada jugador), `host` y `tableGames` (casa del torneo actual).
 - `bathroom` y `collections` se escriben clave por clave (`MAP_FIELDS` en `sync.js`); los demás campos se escriben completos.
 - `torneo_photos/<encodeKey(nombre)>` — fotos en base64.
+- `salas/<código>` — partidas en varios celulares: `juego`, `creada`, `dueno`, `estado` (texto JSON) y `presentes/<uid>`. Vencen a las 24 h. Necesitan el acceso «Anónimo» activado en Firebase Authentication y las reglas de `salas` publicadas.
 - `torneo` — datos de la v1 (solo lectura).
 - Acceso con Google: `allowed/<correo con . → ,>` = true para entrar; `admins/...` para aprobar solicitudes (`requests/<uid>`). Las reglas están publicadas: sin sesión, todo da "Permission denied".
 - Nunca usar "Importar JSON" en la raíz de la base de datos desde la consola.

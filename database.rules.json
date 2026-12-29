@@ -38,6 +38,28 @@
       ".write": "auth != null && auth.token.email_verified == true && root.child('allowed').child(auth.token.email.replace('.', ',')).val() == true"
     },
 
+    "salas": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('dueno').val() == auth.uid) || (data.exists() && (data.child('dueno').val() == auth.uid || data.child('creada').val() < now - 86400000) && (!newData.exists() || newData.child('dueno').val() == auth.uid)))",
+        ".validate": "$codigo.matches(/^[A-Z0-9]{5}$/) && newData.hasChildren(['juego', 'creada', 'dueno', 'estado'])",
+        "juego": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "creada": { ".validate": "newData.isNumber() && (newData.val() == now || newData.val() == data.val())" },
+        "dueno": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "estado": {
+          ".write": "auth != null && data.exists() && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 60000"
+        },
+        "presentes": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('salas').child($codigo).child('juego').exists())",
+            ".validate": "newData.val() == true"
+          }
+        },
+        "$otro": { ".validate": false }
+      }
+    },
+
     "torneo": {
       ".read": "auth != null && auth.token.email_verified == true && root.child('allowed').child(auth.token.email.replace('.', ',')).val() == true",
       ".write": false

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torneo de Mesa v3</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=3.14.0">
+<link rel="stylesheet" href="css/styles.css?v=3.15.0">
 <!-- Bloquea toques hasta que js/app.js termine de cargar (lo quita al final) -->
 <style>body.booting{pointer-events:none}</style>
 </head>
@@ -35,7 +35,8 @@
       <div class="topbar-sub"><span class="sync-dot off" id="syncDot"></span><span id="syncLabel">conectando...</span><span class="game-count-badge" id="gameCount">0 juegos</span></div>
     </div>
     <div class="topbar-actions">
-      <a class="nb-btn nb-btn-sm nb-btn-yellow" href="pa-dentro/" title="Abrir el juego de retos Pa' Dentro">🍻 Pa' Dentro</a>
+      <a class="nb-btn nb-btn-sm nb-btn-yellow" href="pa-dentro/" title="Abrir el juego de retos Pa' Dentro" aria-label="Pa' Dentro">🍻<span class="lbl">&nbsp;Pa' Dentro</span></a>
+      <a class="nb-btn nb-btn-sm" href="cartas/" title="Abrir Cards Against Humanity" aria-label="Cartas">🃏<span class="lbl">&nbsp;Cartas</span></a>
       <button class="nb-btn nb-btn-sm nb-btn-green" onclick="closeTournament()">🏆 Cerrar</button>
     </div>
   </div>
@@ -556,6 +557,6 @@
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=3.14.0"></script>
+<script type="module" src="js/app.js?v=3.15.0"></script>
 </body>
 </html>

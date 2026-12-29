@@ -60,6 +60,31 @@ expect('después de aprobado, Pepe lee torneo_v2', targaryen.database(rules, { .
 W(SIAN, 'allowed/ana,maria@gmail,com', null, true, 'admin quita el acceso');
 W(SIAN, 'allowed/x@y,com', 'si', false, 'el valor de autorizado debe ser booleano');
 W(SIAN, 'admins/ana,maria@gmail,com', true, false, 'admin no crea admins desde la app');
+
+// Salas de juego: sesión anónima (sin correo)
+const A = { uid: 'anon-a', provider: 'anonymous', token: {} }, B = { uid: 'anon-b', provider: 'anonymous', token: {} };
+const hoy = Date.now(), sala = { juego: 'cah', creada: hoy - 1000, dueno: 'anon-a', estado: '{}', presentes: { 'anon-a': true } };
+const con = { ...base, salas: { ACDEF: sala, VEJAA: { ...sala, creada: hoy - 90000000 } } };
+const S = (who, path, val, allowed, label) => expect(label, targaryen.database(rules, con, hoy).as(who).write(path, val, undefined, hoy), allowed);
+for (const p of ['torneo_v2', 'torneo_photos', 'torneo', 'allowed', 'admins', 'requests']) expect('anónimo NO lee ' + p, db().as(A).read(p), false);
+W(A, 'torneo_v2/name', 'X', false, 'anónimo no escribe el torneo');
+W(A, 'requests/anon-a', { email: 'x@y.com', at: 1 }, false, 'anónimo no pide acceso al torneo');
+expect('anónimo NO lista las salas', targaryen.database(rules, con).as(A).read('salas'), false);
+expect('con el código se lee la sala', targaryen.database(rules, con).as(B).read('salas/ACDEF'), true);
+expect('sin sesión NO se lee la sala', targaryen.database(rules, con).as(null).read('salas/ACDEF'), false);
+S(B, 'salas/WXYAC', { juego: 'cah', creada: hoy, dueno: 'anon-b', estado: '{}' }, true, 'cualquiera con sesión crea una sala');
+S(B, 'salas/WXYAC', { juego: 'cah', creada: hoy, dueno: 'anon-a', estado: '{}' }, false, 'no se crea a nombre de otro');
+S(B, 'salas/WXYAC', { juego: 'cah', creada: hoy, dueno: 'anon-b', estado: '{}', extra: 1 }, false, 'no se guardan campos extra');
+S(B, 'salas/ACDEF/estado', '{"a":1}', true, 'quien entró juega');
+S(B, 'salas/ACDEF/estado', null, false, 'no se borra el estado');
+S(B, 'salas/ACDEF/estado', 'x'.repeat(60001), false, 'estado con tope de tamaño');
+S(B, 'salas/NADAA/estado', '{}', false, 'no se escribe en una sala que no existe');
+S(B, 'salas/ACDEF/presentes/anon-b', true, true, 'marca su presencia');
+S(B, 'salas/ACDEF/presentes/anon-a', true, false, 'no marca la de otro');
+S(B, 'salas/NADAA/presentes/anon-b', true, false, 'no se anuncia en una sala que no existe');
+S(B, 'salas/ACDEF', null, false, 'no borra la sala de otro');
+S(A, 'salas/ACDEF', null, true, 'el dueño borra su sala');
+S(B, 'salas/VEJAA', { juego: 'cah', creada: hoy, dueno: 'anon-b', estado: '{}' }, true, 'una sala vencida se puede reutilizar');
   assert.deepEqual(out.filter(l => l.startsWith('✗')), []);
-  assert.equal(ok, 36);
+  assert.equal(ok, 60);
 });

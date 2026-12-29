@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>Cards Against Humanity</title>
+<style>
+/* Blanco, negro y Helvetica, como las cartas impresas. Mesa gris para que resalten las dos. */
+:root{color-scheme:light;--n:#111;--b:#fff;--mesa:#dcdcd8;--mut:#55554f;--linea:#b9b9b3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--mesa);color:var(--n);font:500 16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:560px;margin:0 auto;padding:16px 16px 120px;min-height:100vh}
+#app.ancha{max-width:1080px}
+h1{font-size:clamp(38px,11vw,60px);line-height:1;letter-spacing:-.03em;margin:28px 0 12px;font-weight:700}
+h2{font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:26px 0 10px;font-weight:700}
+p{margin:0 0 12px}
+.mut{color:var(--mut);font-size:15px}
+a{color:inherit}
+button,input{font:inherit;font-weight:700;font-size:17px;line-height:1.2}
+button{min-height:48px;border:2px solid var(--n);border-radius:10px;background:var(--b);color:var(--n);padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button.pri{background:var(--n);color:var(--b)}
+button:disabled{opacity:.4;cursor:default}
+button.txt{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;font-size:15px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1668e3;outline-offset:2px}
+.col{display:grid;gap:10px}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.fila>*{flex:1 1 0}
+label{display:block;font-weight:700;margin:0 0 6px}
+input{width:100%;min-height:50px;border:2px solid var(--n);border-radius:10px;padding:10px 14px;background:var(--b);color:var(--n);font-weight:500;font-size:18px}
+.sep{border:0;border-top:2px solid var(--linea);margin:24px 0}
+.barra{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:15px}
+.barra>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.barra button{min-height:44px;padding:8px 14px;font-size:15px}
+.carta{border-radius:14px;padding:18px;font-weight:700;letter-spacing:-.01em;line-height:1.22;overflow-wrap:anywhere;text-align:left}
+.negra{background:var(--n);color:var(--b);font-size:23px;min-height:150px;display:flex;flex-direction:column;gap:14px}
+.negra u{text-decoration-thickness:2px;text-underline-offset:4px}
+.negra .hueco{display:inline-block;width:4.5em;border-bottom:3px solid var(--b)}
+.negra .extra{display:grid;gap:8px}
+.negra .extra span{background:var(--b);color:var(--n);border-radius:8px;padding:8px 12px;font-size:19px}
+.pick{margin-top:auto;font-size:14px;letter-spacing:.02em}
+.pick b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--b);color:var(--n);margin-left:4px}
+.mano{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.blanca{position:relative;min-height:128px;border:2px solid transparent;background:var(--b);color:var(--n);font-size:17px;padding:14px;display:block;vertical-align:top}
+button.blanca{display:flex;align-items:flex-start}
+.blanca[aria-pressed=true]{border-color:var(--n);box-shadow:0 0 0 3px var(--n)}
+.blanca i{position:absolute;right:10px;bottom:10px;width:28px;height:28px;border-radius:50%;background:var(--n);color:var(--b);font-style:normal;font-size:15px;display:grid;place-items:center}
+.blanca em{position:absolute;left:14px;bottom:12px;font-style:normal;font-size:13px;font-weight:500;color:var(--mut)}
+.resp{display:grid;gap:12px;margin-top:14px}
+.resp .negra{font-size:20px;min-height:0;width:100%;border:0}
+.resp .negra[aria-pressed=true]{box-shadow:0 0 0 4px var(--mesa),0 0 0 8px var(--n)}
+.tapada{background:var(--b);color:var(--n);min-height:64px;display:grid;place-items:center;font-size:15px;font-weight:500}
+.pie{position:fixed;left:0;right:0;bottom:0;background:var(--mesa);border-top:2px solid var(--linea);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:2}
+.pie>div{max-width:528px;margin:0 auto;display:grid;gap:4px}
+.ancha~.pie>div{max-width:1048px}
+.gente{list-style:none;margin:0;padding:0}
+.gente li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea);font-weight:700}
+.gente li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.gente small{font-weight:500;color:var(--mut);font-size:14px}
+.gente button{min-height:44px;padding:6px 12px;font-size:14px}
+.pt{font-variant-numeric:tabular-nums;font-size:20px}
+.qr{background:var(--b);border-radius:14px;padding:8px;max-width:330px;margin:0 auto}
+.qr svg{display:block;width:100%;height:auto}
+.codigo{text-align:center;font-size:38px;font-weight:700;letter-spacing:.14em;margin:12px 0 4px;padding-left:.14em}
+.metas button[aria-pressed=true]{background:var(--n);color:var(--b)}
+.metas button{padding:10px 6px}
+.aviso{background:var(--b);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+#toast{position:fixed;left:16px;right:16px;top:16px;margin:0 auto;max-width:528px;background:var(--b);border:2px solid var(--n);border-radius:12px;padding:12px 14px;z-index:9}
+dialog{border:0;border-radius:16px;padding:20px;width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--n);background:var(--mesa)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+@media(min-width:768px){
+  .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+  .ancha .negra{font-size:32px;padding:26px}
+  .ancha .resp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ancha .resp .negra{font-size:24px}
+  .ancha .qr{max-width:400px}
+}
+</style>
+</head>
+<body>
+<div id="app" aria-live="off"></div>
+<div class="pie" id="pie" hidden><div></div></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="menu"></dialog>
+<script type="module">
+import{crearSala,abrirSala}from"../js/sala.js?v=3.15.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.15.0";
+import*as C from"../js/cah.js?v=3.15.0";
+import{BLANCAS}from"../js/cahcartas.js?v=3.15.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.15.0";
+
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
+const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+// E: estado de la partida; mesa: este aparato es solo pantalla; sel: cartas marcadas en este celular
+let sala=null,E=null,aqui=[],enLinea=true,mesa=false,sel=[],elegida=null,ocupado=false,ultimaRonda=0,avisoVisto=null,nuevas=[];
+const yo=()=>E&&sala&&!mesa?C.jugador(E,sala.yo):null;
+const nombre=id=>C.jugador(E,id)?.n||'Alguien que se fue';
+const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
+
+const ERRORES={
+  'sin-activar':'Las salas todavía no están activadas en Firebase. Hay que hacerlo una sola vez desde la consola.',
+  'no-existe':'Esa sala no existe o ya se cerró. Revisa el código.',
+  'otro-juego':'Ese código es de otro juego.',
+  red:'No hay conexión con la sala. Revisa el internet e intenta de nuevo.'
+};
+let tToast;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tToast);tToast=setTimeout(()=>e.hidden=true,5000)}
+const mostrarError=e=>{console.warn(e);toast(ERRORES[e.code]||ERRORES.red)};
+
+// ---------- Entrada ----------
+function inicio(){
+  const cod=limpiarCodigo(location.search);
+  app.className='';pie('');
+  app.innerHTML=`<a href="../" class="mut">← Torneo de Mesa</a><h1>Cards Against Humanity</h1>
+  ${cod?`<p>Te invitaron a la sala <b>${cod}</b>.</p>`:'<p>Cada persona ve sus cartas en su propio celular. Las cartas están en inglés y son humor negro para adultos.</p>'}
+  <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
+  <button class="pri">${cod?'Entrar a la sala':'Crear partida'}</button></form>
+  ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tus cartas.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
+  :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>
+  <hr class="sep"><h2>¿Tienes un iPad o un computador en la mesa?</h2><p class="mut">Úsalo como pantalla para todos: muestra el QR, la carta negra y los puntos, sin ocupar un puesto.</p><button data-a="mesa" style="width:100%">Usar como pantalla de la mesa</button>`}
+  <p class="mut" style="margin-top:32px">Juego original de <a href="https://cardsagainsthumanity.com">Cards Against Humanity</a>, con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">Creative Commons BY-NC-SA 2.0</a>. Adaptación gratuita y no oficial.</p>`;
+  $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
+  if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n)unirse(c,n)};
+}
+function pedirNombre(){
+  const n=cleanName($('nom').value).slice(0,20).trim();
+  if(!n){toast('Escribe tu nombre.');$('nom').focus();return''}
+  guardar('salas_nombre',n);return n;
+}
+async function conBoton(fn){
+  if(ocupado)return;ocupado=true;
+  const bs=[...app.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);
+  try{await fn()}catch(e){mostrarError(e);bs.forEach(b=>b.disabled=false)}finally{ocupado=false}
+}
+const crear=n=>conBoton(async()=>{mesa=!n;let e=C.nueva();
+  const s=await crearSala(JUEGO,e);if(n)await s.actuar(x=>C.entrar(x,s.yo,n));empezar(s)});
+const unirse=(cod,n)=>conBoton(async()=>{
+  const s=await abrirSala(cod,JUEGO);mesa=false;
+  // Primero se mira quién está conectado: si el nombre es de alguien ausente, se recupera su puesto.
+  await new Promise(ok=>{let visto=0;s.escuchar({presentes:p=>{aqui=p;if(++visto===1)setTimeout(ok,300)}})});
+  await s.actuar(x=>C.entrar(x,s.yo,n,aqui));
+  empezar(s,true);
+});
+function empezar(s,verificar){
+  sala=s;E=null;sel=[];ultimaRonda=0;avisoVisto=null;
+  guardar('cah_sala',JSON.stringify({codigo:s.codigo,mesa}));
+  history.replaceState(null,'',enlaceSala(location.href,s.codigo));
+  app.innerHTML='<p style="margin-top:40vh;text-align:center">Entrando a la sala…</p>';pie('');
+  s.escuchar({
+    estado:e=>{
+      if(!e){salir();return toast(ERRORES['no-existe'])}
+      const antes=yo()?.m;E=e;
+      // «Nueva»: las últimas que llegaron del mazo a esta mano
+      const llegan=antes&&yo()?yo().m.filter(c=>!antes.includes(c)):[];
+      if(llegan.length)nuevas=llegan.length<C.MANO?llegan:[];
+      if(!mesa&&!yo()){salir();return toast(verificar&&!antes?'La sala está llena o ya no quedan cartas para repartir.':'Ya no estás en esta partida.')}
+      if(E.ronda!==ultimaRonda){ultimaRonda=E.ronda;sel=[];elegida=null;scrollTo(0,0)}
+      if(yo())sel=sel.filter(c=>yo().m.includes(c));
+      if(E.aviso&&avisoVisto!==null&&E.aviso.k!==avisoVisto)toast(`${E.aviso.n} confiesa que no entiende: «${BLANCAS[E.aviso.c]}»`);
+      avisoVisto=E.aviso?.k||0;
+      pintar();
+    },
+    presentes:p=>{aqui=p;if(E)pintar()},
+    conexion:ok=>{enLinea=ok;if(E)pintar()}
+  });
+  noDormir();
+}
+function salir(){sala?.cerrar();sala=null;E=null;mesa=false;$('menu').close();guardar('cah_sala','');history.replaceState(null,'',location.pathname);inicio()}
+// Que la pantalla no se apague a mitad de partida (si el navegador lo permite)
+let candado=null;
+async function noDormir(){try{if(sala&&document.visibilityState==='visible')candado=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',noDormir);
+
+const hacer=async fn=>{try{return await sala.actuar(fn)}catch(e){mostrarError(e);return false}};
+
+// ---------- Piezas ----------
+function pie(html){$('pie').hidden=!html;$('pie').firstElementChild.innerHTML=html}
+function negraHTML(i,blancas=[],pista=true){
+  const {partes,extra}=C.completar(i,blancas),n=C.pick(i);
+  return `<div>${partes.map(p=>!p.b?esc(p.t):p.t===null?'<span class="hueco"></span>':`<u>${esc(p.t)}</u>`).join('')}</div>${extra.length?`<div class="extra">${extra.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${pista&&n>1?`<div class="pick">PICK <b>${n}</b></div>`:''}`;
+}
+const punto=id=>aqui.includes(id)?'':' <small>(sin conexión)</small>';
+function genteHTML({puntos=true,quitar=false}={}){
+  const g=puntos?C.posiciones(E):E.jug;
+  return `<ul class="gente">${g.map(j=>`<li><span>${esc(j.n)}${j.id===sala.yo&&!mesa?' <small>(tú)</small>':''}${j.id===E.zar?' <small>· Card Czar</small>':''}${punto(j.id)}</span>${puntos?`<b class="pt">${j.p}</b>`:''}${quitar&&j.id!==sala.yo?`<button data-a="quitar" data-id="${esc(j.id)}" aria-label="Quitar a ${esc(j.n)}">Quitar</button>`:''}</li>`).join('')}</ul>`;
+}
+const invitar=()=>`<div class="qr">${qrSVG(enlaceSala(location.href,sala.codigo))}</div><div class="codigo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
+const metaTxt=m=>m?`${m} puntos`:'Hasta acabar las cartas';
+
+// ---------- Pantallas ----------
+function pintar(){
+  app.className=mesa?'ancha':'';
+  const corte=enLinea?'':'<div class="aviso">Sin conexión. Lo que juegues se envía al volver la señal.</div>';
+  const barra=E.fase==='sala'?'':`<div class="barra"><span>${E.fase==='fin'?'Fin de la partida':`Ronda ${E.ronda} · Card Czar: <b>${esc(nombre(E.zar))}</b>`}</span><button data-a="menu">Opciones</button></div>`;
+  let p='';
+  const v=({sala:vSala,jugar:vJugar,juzgar:vJuzgar,resultado:vResultado,fin:vFin})[E.fase]();
+  if(Array.isArray(v)){p=v[1];app.innerHTML=corte+barra+v[0]}else app.innerHTML=corte+barra+v;
+  pie(p);
+  if($('menu').open)pintarMenu();
+}
+function vSala(){
+  const f=C.MINIMO-E.jug.length;
+  return[`<div class="dos"><div><h2 style="margin-top:8px">Escaneen para entrar</h2>${invitar()}</div>
+  <div><h2>En la sala: ${E.jug.length}</h2>${E.jug.length?genteHTML({puntos:false,quitar:true}):'<p class="mut">Todavía no ha entrado nadie.</p>'}
+  <h2>La partida termina a los</h2><div class="fila metas">${C.METAS.map(m=>`<button data-a="meta" data-m="${m}" aria-pressed="${E.meta===m}" ${m?'':'style="flex-basis:100%"'}>${metaTxt(m)}</button>`).join('')}</div>
+  <button class="txt" data-a="salir">Salir de la sala</button></div></div>`,
+  `<button class="pri" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${f} para empezar`:'Repartir las cartas'}</button>`];
+}
+function vJugar(){
+  const j=yo(),n=C.pick(E.negra),f=C.faltan(E).map(x=>x.n),espera=`<p>Falta${f.length>1?'n':''} <b>${esc(lista(f))}</b>.</p>`;
+  if(mesa)return`<div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}<h2>Puntos</h2>${genteHTML()}`;
+  if(j.id===E.zar)return[`<h2 style="margin-top:0">Eres el Card Czar. Lee la carta en voz alta.</h2><div class="carta negra">${negraHTML(E.negra)}</div><h2>${E.jugadas.length} de ${E.jug.length-1} ya jugaron</h2>${espera}`,
+    E.jugadas.length?'<button data-a="noesperar">No esperar a los que faltan</button>':''];
+  const ya=E.jugadas.find(x=>x.id===j.id);
+  const mano=j.m.map(c=>{const k=sel.indexOf(c);return`<button class="carta blanca" data-c="${c}" aria-pressed="${k>=0}" ${ya?'disabled style="opacity:1"':''}>${esc(BLANCAS[c])}${k>=0&&n>1?`<i>${k+1}</i>`:''}${nuevas.includes(c)?'<em>Nueva</em>':''}</button>`}).join('');
+  if(ya)return`<div class="carta negra">${negraHTML(E.negra,ya.c,false)}</div><h2>Ya jugaste</h2>${espera}<h2>Tu mano</h2><div class="mano">${mano}</div>`;
+  return[`<div class="carta negra">${negraHTML(E.negra,sel)}</div><h2>${n>1?`Elige ${n} cartas, en orden`:'Elige una carta'}</h2><div class="mano">${mano}</div>`,
+    sel.length?`<button class="pri" data-a="jugar" ${sel.length<n?'disabled':''}>${sel.length<n?`Elige ${n-sel.length} más`:n>1?'Jugar estas cartas':'Jugar esta carta'}</button>${sel.length===1&&E.mb.length?'<button class="txt" data-a="noentiendo">No la entiendo: cambiarla</button>':''}`:''];
+}
+function vJuzgar(){
+  const soy=yo()?.id===E.zar,todas=E.abiertas>=E.jugadas.length;
+  const r=E.jugadas.map((x,i)=>i>=E.abiertas?`<div class="carta tapada">Respuesta ${i+1}</div>`
+    :soy&&todas?`<button class="carta negra" data-r="${i}" aria-pressed="${elegida===i}">${negraHTML(E.negra,x.c,false)}</button>`
+    :`<div class="carta negra">${negraHTML(E.negra,x.c,false)}</div>`).join('');
+  const t=soy?(todas?'Toca la más chistosa':'Abre las respuestas y léelas en voz alta'):todas?`${esc(nombre(E.zar))} está eligiendo`:`${esc(nombre(E.zar))} está leyendo las respuestas`;
+  const h=`<h2 style="margin-top:0">${t}</h2><div class="resp">${r}</div>`;
+  return[h,!soy?'':todas?`<button class="pri" data-a="gana" ${elegida===null?'disabled':''}>Esta gana</button>`:`<button class="pri" data-a="abrir">Abrir la respuesta ${E.abiertas+1} de ${E.jugadas.length}</button>`];
+}
+function vResultado(){
+  const g=E.jugadas.find(x=>x.id===E.gana),fin=E.meta&&(C.jugador(E,E.gana)?.p||0)>=E.meta;
+  return[`<h2 style="margin-top:0;font-size:30px">${yo()?.id===E.gana?'¡Ganaste la ronda!':`Gana ${esc(nombre(E.gana))}`}</h2>${g?`<div class="carta negra">${negraHTML(E.negra,g.c,false)}</div>`:''}<h2>Puntos</h2>${genteHTML()}`,
+    `<button class="pri" data-a="siguiente">${fin?'Ver el resultado final':'Siguiente ronda'}</button>`];
+}
+function vFin(){
+  const t=C.posiciones(E),max=t[0]?.p||0,g=t.filter(j=>j.p===max).map(j=>j.n);
+  const por={meta:'',negras:'Se acabaron las cartas negras.',blancas:'Se acabaron las cartas blancas.',gente:'Quedaron menos de 3 personas.'}[E.motivo];
+  const f=C.MINIMO-E.jug.length;
+  return[`<h1>${max?(g.length>1?`Empatan ${esc(lista(g))}`:`Gana ${esc(g[0])}`):'Nadie ganó'}</h1>${por?`<p>${por}</p>`:''}${genteHTML()}`,
+    `<button class="pri" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${f} para jugar otra vez`:'Jugar otra vez'}</button>`];
+}
+function pintarMenu(){
+  $('menu').innerHTML=`<div class="barra"><span><b style="font-size:20px">Opciones</b></span><button data-a="cerrar">Cerrar</button></div>
+  <h2>Invitar a alguien más</h2>${invitar()}<h2>Puntos</h2><p class="mut">Termina: ${E.meta?`a los ${E.meta} puntos`:'al acabar las cartas'}.</p>${genteHTML({quitar:true})}
+  <div class="col" style="margin-top:16px">${['jugar','juzgar'].includes(E.fase)?'<button data-a="saltar">Saltar esta ronda</button>':''}<button data-a="salir">Salir de la partida</button></div>`;
+}
+
+// ---------- Toques ----------
+async function tocar(e){
+  const b=e.target.closest('button');if(!b||b.disabled||b.type==='submit'&&b.form)return;
+  const d=b.dataset;
+  if(d.c!==undefined){
+    const c=+d.c,n=C.pick(E.negra);
+    sel=sel.includes(c)?sel.filter(x=>x!==c):n===1?[c]:sel.length<n?[...sel,c]:sel;
+    return pintar();
+  }
+  if(d.r!==undefined){elegida=+d.r;return pintar()}
+  const id=sala?.yo,r=E?.ronda;
+  switch(d.a){
+    case'mesa':return crear('');
+    case'otra-sala':history.replaceState(null,'',location.pathname);return inicio();
+    case'compartir':{const url=enlaceSala(location.href,sala.codigo);
+      try{if(navigator.share)await navigator.share({title:'Cards Against Humanity',text:`Entra a la sala ${sala.codigo}`,url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado.')}}
+      catch(x){if(x.name!=='AbortError')toast(url)}return}
+    case'meta':return hacer(s=>C.cambiarMeta(s,+d.m));
+    case'iniciar':return hacer(s=>C.iniciar(s));
+    case'jugar':{const c=sel;sel=[];return hacer(s=>C.jugar(s,id,c))}
+    case'noentiendo':{const c=sel[0];if(!confirm('Le avisaremos a todos qué carta no entendiste. ¿La cambias?'))return;return hacer(s=>C.noEntiendo(s,id,c))}
+    case'noesperar':if(confirm('Los que faltan no participan en esta ronda. ¿Seguir?'))hacer(s=>s.ronda===r?C.noEsperar(s,id):null);return;
+    case'abrir':{const n=E.abiertas;return hacer(s=>s.abiertas===n?C.abrir(s,id):null)}
+    case'gana':{const i=elegida;return hacer(s=>s.ronda===r?C.elegir(s,id,i):null)}
+    case'siguiente':return hacer(s=>C.siguiente(s,r));
+    case'saltar':if(confirm('Nadie gana punto en esta ronda y cambia el Card Czar. ¿Saltarla?')){$('menu').close();hacer(s=>C.saltar(s,r))}return;
+    case'quitar':if(confirm(`¿Quitar a ${nombre(d.id)} de la partida?`))hacer(s=>C.retirar(s,d.id));return;
+    case'salir':if(!confirm(mesa?'¿Dejar de usar esta pantalla?':'¿Salir de la partida? Tus cartas vuelven al mazo.'))return;
+      {const s=sala,era=!mesa;salir();if(era)s.actuar(x=>C.retirar(x,id)).catch(mostrarError);return}
+    case'menu':pintarMenu();$('menu').showModal();return;
+    case'cerrar':$('menu').close();return;
+  }
+}
+for(const el of[app,$('pie'),$('menu')])el.addEventListener('click',tocar);
+
+// ---------- Arranque: si este celular ya estaba en la sala, vuelve directo ----------
+(async()=>{
+  inicio();
+  let g=null;try{g=JSON.parse(leer('cah_sala')||'null')}catch{}
+  const cod=limpiarCodigo(location.search);
+  if(!g||(cod&&cod!==g.codigo))return;
+  conBoton(async()=>{
+    let s;try{s=await abrirSala(g.codigo,JUEGO)}catch(e){if(e.code==='no-existe'){guardar('cah_sala','');if(cod)throw e;return app.querySelectorAll('button').forEach(b=>b.disabled=false)}throw e}
+    mesa=!!g.mesa;empezar(s);
+  });
+})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script>
+</body>
+</html>
