@@ -17,6 +17,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `players.js` — cambiar el nombre de un jugador en todo el estado.
   - `table.js` — juegos que tiene cada jugador y juegos disponibles según el anfitrión.
   - `undo.js` — deshacer un borrado (partida, reinicio, torneo cancelado, jugador, juego del catálogo, frase) sobre el estado actual.
+  - `padentro.js` — partida guardada de Pa' Dentro (marcador por nombre, retomar, cambiar jugadores o modo).
   - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
   - `dice.js` — SVG y valores de los dados.
   - `text.js` — `escHtml` y `cleanName`.
@@ -26,7 +27,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
 
 ## Reglas al cambiar algo
 
-1. **Versión**: al publicar, subir la versión en los 4 lugares a la vez: `?v=X` en `index.html`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `tests/sw.test.js` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
+1. **Versión**: al publicar, subir la versión en los 5 lugares a la vez: `?v=X` en `index.html`, el import de `pa-dentro/index.html`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `npm test` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
 2. **Seguridad**: todo texto del usuario pasa por `escHtml` al pintar HTML. Los nombres se pasan a los botones con `data-*` (`this.dataset.pn`), nunca dentro del string del onclick.
 3. **Nombres como llave**: el nombre del jugador es la llave en partidas, equipos, archivo, fotos, frases, baño, colecciones y anfitrión. Si se agrega un campo nuevo que guarde nombres, actualizar `renamePlayer` en `players.js` y su prueba.
 4. **Claves de Firebase**: los nombres en claves de mapas se codifican con `encodeKey` (tildes, puntos, etc.).

@@ -118,6 +118,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     </div>
 
     <button class="pri start" id="go">Repartir cartas</button>
+    <button class="ghost start" id="fresh" hidden>Empezar de cero</button>
+    <p class="hint" id="ghint" hidden>Hay una partida guardada: puedes cambiar jugadores o modo y seguir con el mismo marcador.</p>
   </section>
 
   <section id="game" hidden>
@@ -134,7 +136,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <p class="foot">Solo para mayores de 18. Nadie está obligado a tomar: siempre se puede pagar con castigo o con un vaso de agua.</p>
 </div>
 
-<script>
+<script type="module">
+import{newGame,readGame,statOf,applySetup,isRecent}from"../js/padentro.js?v=3.13.0";
 {
 const TYPES={
   reto:{h:'El jugador de turno cumple el reto.',f:'Si no cumple',n:'Reto',c:'#c4122f',i:'<path d="M15 3l3.5 8H27l-7 5 2.7 9L15 20l-7.7 5L10 16 3 11h8.5z" fill="#ffc72c"/>'},
@@ -501,12 +504,16 @@ try{const d=JSON.parse(localStorage.getItem('padentro')||'null');if(d)S=Object.a
 const save=()=>{try{localStorage.setItem('padentro',JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let G=null;
+// Partida en curso (ver js/padentro.js): se guarda en cada carta para seguirla si se cierra la app
+let tick=null;
+let G=(()=>{try{const g=readGame(localStorage.getItem('padentro_partida'));return g&&TYPES[g.cur.c.t]?g:null}catch(e){return null}})();
+const saveGame=()=>{try{G.at=Date.now();localStorage.setItem('padentro_partida',JSON.stringify(G))}catch(e){}};
 
 function renderSetup(){
   $('plist').innerHTML=S.players.map((p,i)=>`<span class="chip">${esc(p)}<button data-i="${i}" aria-label="Quitar ${esc(p)}">×</button></span>`).join('');
   const f=3-S.players.length;
   $('phint').textContent=f>0?`Faltan ${f} para arrancar.`:`${S.players.length} jugadores listos.`;
+  $('go').textContent=G?'Seguir partida':'Repartir cartas';$('fresh').hidden=$('ghint').hidden=!G;$('fresh').disabled=f>0;$('fresh').style.opacity=f>0?.55:1;
   $('go').disabled=f>0;$('go').style.opacity=f>0?.55:1;
   for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
   $('mhint').textContent=MH[S.mode];
@@ -538,11 +545,14 @@ function buildDeck(){
     const k=ks[i];out.push(g[k].pop());if(!g[k].length)delete g[k];last=k}
   return out.reverse();
 }
-function start(){
-  if(G)clearInterval(G.tick);
-  G={deck:buildDeck(),turn:-1,rules:[],stats:S.players.map(()=>({ok:0,pay:0,wild:0})),cur:null};
-  $('setup').hidden=true;$('game').hidden=false;$('thPay').textContent=S.mode==='z'?'Castigos':'Tragos';
-  next();window.scrollTo({top:0});
+function showGame(){$('setup').hidden=true;$('game').hidden=false;$('thPay').textContent=S.mode==='z'?'Castigos':'Tragos';window.scrollTo({top:0})}
+function start(){G=newGame(S,buildDeck());showGame();next()}
+function startOver(){if(confirm('Se borra el marcador de esta partida. ¿Empezar de cero?'))start()}
+function resume(){
+  const r=applySetup(G,S);
+  if(r.deck)G.deck=buildDeck();
+  showGame();
+  if(r.card)next();else draw();
 }
 const sober=t=>t.replace(/\b(T|t)oman\b/g,(m,a)=>(a==='T'?'P':'p')+'agan castigo').replace(/\b(T|t)oma\b/g,(m,a)=>(a==='T'?'P':'p')+'aga castigo').replace(/\btomar\b/g,'tomar agua');
 function fill(x,j,o){return esc(x).replace(/\{J\}/g,`<b>${esc(j)}</b>`).replace(/\{O\}/g,`<b>${esc(o)}</b>`)}
@@ -554,17 +564,17 @@ function next(){
   S.seen=(S.seen||[]).concat(c.x).slice(-600);save();
   const others=S.players.filter((_,i)=>i!==G.turn),o=others[Math.random()*others.length|0];
   let txt=S.mode==='z'?sober(c.x):c.x;
-  clearInterval(G.tick);
   const wl=S.mode==='p'&&c.t!=='maquillaje'&&Math.random()<.4?WORDS.p:WORDS.s;
   const L=c.wl?WORDS[c.wl]:wl;
   const word=['dibujo','mimica'].includes(c.t)?L[Math.random()*L.length|0]:'';
   G.cur={c,j,o,word,html:fill(txt,j,o),pen:fill(PEN[Math.random()*PEN.length|0],j,o)};
   if(c.t==='regla')G.rules.unshift({txt:fill(txt,j,o),left:(c.turns||5)});
-  if(c.t==='comodin')G.stats[G.turn].wild++;
+  if(c.t==='comodin')statOf(G,j).wild++;
   G.banner='';
   draw();
 }
 function draw(){
+  clearInterval(tick);saveGame();
   const {c,j,html,pen}=G.cur,T=TYPES[c.t];
   $('turn').innerHTML=`Turno de <b>${esc(j)}</b>`;
   const cost=c.n===0?'Guárdalo bien':S.mode==='z'?`Castigo: ${pen}`:`${c.n} trago${c.n>1?'s':''}`;
@@ -573,36 +583,38 @@ function draw(){
   card.innerHTML=`<div class="ctop" style="background:${T.c}"><svg viewBox="0 0 30 30" aria-hidden="true">${T.i}</svg>${T.n}</div><div class="cbody"><p style="margin:0">${html}</p></div>${G.cur.word||c.tm||c.ans?`<div class="tools">${G.cur.word?`<button id="reveal" class="tbtn">Ver ${c.wl==='c'?'concepto':c.wl?'escena':'palabra'} (solo ${esc(j)})</button>`:''}${c.ans?`<button id="ans" class="tbtn">Ver respuesta</button>`:''}${c.tm?`<button id="timer" class="tbtn">Iniciar ${c.tm>60?Math.floor(c.tm/60)+':'+String(c.tm%60).padStart(2,'0'):c.tm+'s'}</button>`:''}</div>`:''}<p class="how">${c.t==='regla'?`Dura ${c.turns||5} turnos, contando este. Quien la rompa, paga.`:T.h}</p><div class="cfoot"><span>${T.f}</span><span>${cost}</span>${S.mode!=='z'&&c.n>0&&['reto','verdad','casa','historia','chisme','dato','dibujo','mimica'].includes(c.t)?`<small class="alt">o, si prefiere no tomar: ${G.cur.pen}</small>`:''}</div>`;
   card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
   const guess=['dibujo','mimica'].includes(c.t),triv=['trivia','cultura'].includes(c.t);
-  const solo=['cultura','trivia','reto','verdad','casa','historia','chisme','dato','dibujo','mimica','maquillaje'].includes(c.t),hasW=G.stats[G.turn].wild>0&&c.t!=='comodin';
+  const solo=['cultura','trivia','reto','verdad','casa','historia','chisme','dato','dibujo','mimica','maquillaje'].includes(c.t),hasW=statOf(G,j).wild>0&&c.t!=='comodin';
   $('acts').innerHTML=solo?`<button class="pri" data-a="ok">${guess?'Adivinaron':triv?'Acertó':'Lo cumplió'}</button><button data-a="pay">${guess?'Nadie adivinó':triv?'Falló':S.mode==='z'?'Pagó castigo':'Tomó'}</button>${hasW?'<button class="ghost" data-a="wild">Usar comodín</button><button class="ghost" data-a="skip">Saltar carta</button>':'<button class="ghost wide" data-a="skip">Saltar carta</button>'}`
     :`<button class="pri wide" data-a="next">Siguiente carta</button>`;
   $('banner').innerHTML=G.banner?`<div class="banner">${G.banner}</div>`:'';
   $('rulesWrap').hidden=!G.rules.length;
   $('rules').innerHTML=G.rules.map(r=>`<div class="rule"><span>${r.txt}</span><em>${r.left>1?`Quedan ${r.left} turnos`:'Último turno'}</em></div>`).join('');
-  $('score').innerHTML=S.players.map((p,i)=>{const s=G.stats[i];return `<tr${i===G.turn?' style="color:var(--acc)"':''}><td>${esc(p)}</td><td class="n">${s.ok}</td><td class="n">${s.pay}</td><td class="n">${s.wild}</td></tr>`}).join('');
+  $('score').innerHTML=S.players.map((p,i)=>{const s=statOf(G,p);return `<tr${i===G.turn?' style="color:var(--acc)"':''}><td>${esc(p)}</td><td class="n">${s.ok}</td><td class="n">${S.mode==='z'?s.cas:s.pay}</td><td class="n">${s.wild}</td></tr>`}).join('');
 }
 $('card').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='reveal'){b.classList.toggle('on');b.innerHTML=b.classList.contains('on')?`<span class="word">${esc(G.cur.word)}</span><small>Toca para ocultar</small>`:`Ver de nuevo (solo ${esc(G.cur.j)})`}
   if(b.id==='ans'){b.classList.toggle('on');b.innerHTML=b.classList.contains('on')?`<span class="word" style="font-size:20px">${esc(G.cur.c.ans)}</span>`:'Ver respuesta'}
-  if(b.id==='timer'){clearInterval(G.tick);let t=G.cur.c.tm;b.textContent=`${t}s`;b.classList.add('run');
-    G.tick=setInterval(()=>{t--;b.textContent=t>0?`${t}s`:'¡Tiempo!';if(t<=0){clearInterval(G.tick);b.classList.remove('run');b.classList.add('done')}},1000)}
+  if(b.id==='timer'){clearInterval(tick);let t=G.cur.c.tm;b.textContent=`${t}s`;b.classList.add('run');
+    tick=setInterval(()=>{t--;b.textContent=t>0?`${t}s`:'¡Tiempo!';if(t<=0){clearInterval(tick);b.classList.remove('run');b.classList.add('done')}},1000)}
 };
 $('acts').onclick=e=>{
   const a=e.target.closest('button')?.dataset.a;if(!a)return;
-  const s=G.stats[G.turn],c=G.cur.c;
+  const s=statOf(G,G.cur.j),c=G.cur.c;
   if(a==='ok')s.ok++;
   if(a==='wild')s.wild--;
   if(a==='pay'){
-    s.pay+=S.mode==='z'?1:c.n;
+    if(S.mode==='z')s.cas++;else s.pay+=c.n;
     if(S.mode!=='z'&&s.pay>=8&&Math.floor(s.pay/8)>Math.floor((s.pay-c.n)/8)){next();G.banner=`${esc(S.players[(G.turn-1+S.players.length)%S.players.length])} ya lleva ${s.pay} tragos: le toca un vaso de agua antes de seguir.`;draw();return}
   }
   next();
 };
-$('back').onclick=()=>{$('game').hidden=true;$('setup').hidden=false;renderSetup()};
-$('reset').onclick=start;
-$('go').onclick=()=>{if(S.players.length>=3)start()};
+$('back').onclick=()=>{clearInterval(tick);$('game').hidden=true;$('setup').hidden=false;renderSetup()};
+$('reset').onclick=startOver;
+$('fresh').onclick=()=>{if(S.players.length>=3)startOver()};
+$('go').onclick=()=>{if(S.players.length>=3){if(G)resume();else start()}};
 renderSetup();
+if(G&&S.players.length>=3&&isRecent(G,Date.now()))resume();
 }
 </script>
 </body>
