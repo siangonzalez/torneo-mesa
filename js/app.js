@@ -1,13 +1,14 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,onValue,update,push,get,set}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.11.1";
-import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.11.1";
-import{escHtml,cleanName}from"./text.js?v=3.11.1";
-import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.11.1";
-import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.11.1";
-import{renamePlayer}from"./players.js?v=3.11.1";
-import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.11.1";
+import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.12.0";
+import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.12.0";
+import{escHtml,cleanName}from"./text.js?v=3.12.0";
+import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.12.0";
+import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.12.0";
+import{renamePlayer}from"./players.js?v=3.12.0";
+import{undoDelete}from"./undo.js?v=3.12.0";
+import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.12.0";
 const firebaseConfig = {
   apiKey: "AIzaSyAh_JOEu_hU-GpaJnf-rsMEa1p2hpfuy_k",
   authDomain: "torneo-mesa.firebaseapp.com",
@@ -337,8 +338,8 @@ window.addQuote=async function(name){
 };
 window.removeQuote=async function(name,i){
   const list=getQuotes(name);if(!(i>=0&&i<list.length))return;
-  list.splice(i,1);setQuotes(name,list);await window.saveState();
-  renderProfileQuotes(name);showToast('Frase eliminada');playSound('delete');
+  const text=list.splice(i,1)[0];setQuotes(name,list);await window.saveState();
+  renderProfileQuotes(name);offerUndo('Frase eliminada',{kind:'quote',name,text,index:i});playSound('delete');
 };
 
 // Datos curiosos del momento para la pantalla de carga
@@ -988,6 +989,7 @@ window.closeTournament=async function(){
   }
   confirmMsg+='\n\nEl torneo se archivará y empezará uno nuevo.';
   if(!await nbConfirm(confirmMsg,'¿Cerrar "'+state.name+'"?','Cerrar torneo'))return;
+  hideUndo();
   if(!state.archive)state.archive=[];
   state.archive.push({name:state.name,date:new Date().toISOString(),games:state.games,players:state.players,system:normSystem(state.system),bestN:getBestN(),...(state.bathroom&&Object.keys(state.bathroom).length?{bathroom:state.bathroom}:{})});
   state.bathroom=null;state.host=null;state.tableGames=null;
@@ -1071,9 +1073,9 @@ window.saveGame=async function(){
   window.goTo('board',document.querySelector('.nav button'));showToast('✓ Resultado guardado');playSound('success');
 };
 
-window.deleteGame=async function(i){if(!await nbConfirm('Se eliminará este resultado y sus puntos.','¿Borrar resultado?','Borrar'))return;state.games.splice(i,1);await window.saveState();showToast('Borrado');playSound('delete');};
+window.deleteGame=async function(i){if(!await nbConfirm('Se eliminará este resultado y sus puntos.','¿Borrar resultado?','Borrar'))return;const items=state.games.splice(i,1);await window.saveState();offerUndo('Resultado borrado',{kind:'games',items,archived:(state.archive||[]).length,started:!!state._tournamentStarted});playSound('delete');};
 window.addPlayer=async function(){const inp=document.getElementById('newPlayerName');const n=readName(inp);if(!n)return;if((state.players||[]).includes(n)){showToast('Ya existe');return;}if(!state.players)state.players=[];state.players.push(n);if(pendingPhoto){if(!state.playerPhotos)state.playerPhotos={};state.playerPhotos[n]=pendingPhoto;pendingPhoto=null;document.getElementById('photoPreview').style.display='none';document.getElementById('photoPlaceholder').style.display='block';}inp.value='';await window.saveState();showToast(n+' agregado ✓');playSound('success');};
-window.removePlayer=async function(i){const name=state.players[i];if(!await nbConfirm('Sus puntos en juegos ya registrados se conservan.','¿Quitar a '+name+'?','Quitar'))return;state.players.splice(i,1);if(state.playerPhotos&&state.playerPhotos[name])delete state.playerPhotos[name];await window.saveState();};
+window.removePlayer=async function(i){const name=state.players[i];if(!await nbConfirm('Sus puntos en juegos ya registrados se conservan.','¿Quitar a '+name+'?','Quitar'))return;const photo=(state.playerPhotos||{})[name];state.players.splice(i,1);if(photo)delete state.playerPhotos[name];await window.saveState();offerUndo('Quitaste a '+name,{kind:'player',name,index:i,photo});};
 window.profChangePhoto=async function(event){
   const name=profileName;const file=event.target.files[0];event.target.value='';
   if(!name||!file)return;
@@ -1090,6 +1092,7 @@ window.profRename=async function(){
   if(!from||!to||to===from){document.getElementById('profRenameRow').style.display='none';return;}
   const r=renamePlayer(state,from,to);
   if(!r.ok){showToast(r.error);return;}
+  hideUndo(); // lo borrado guarda el nombre anterior
   if(window._turnPlayers)window._turnPlayers.forEach((x,i,a)=>{if(x===from)a[i]=to;});
   if(window._turnOrder)window._turnOrder.forEach((x,i,a)=>{if(x===from)a[i]=to;});
   await window.saveState();window.render();
@@ -1105,8 +1108,8 @@ window.saveName=async function(){state.name=readName(document.getElementById('se
 window.saveSystem=async function(){state.system=document.getElementById('settingSystem').value;await window.saveState();};
 window.saveBestN=async function(){state.bestN=Number(document.getElementById('settingBestN').value);await window.saveState();};
 window.addGameToCatalog=async function(){const inp=document.getElementById('newGameName');const n=readName(inp);if(!n)return;if((state.catalog||[]).find(g=>g.name===n)){showToast('Ya está en el catálogo');return;}if(!state.catalog)state.catalog=[...DEFAULT_GAMES];state.catalog.push({name:n,emoji:selectedEmoji});inp.value='';selectedEmoji='🎲';document.getElementById('newGameEmoji').textContent='🎲';await window.saveState();showToast(n+' agregado al catálogo ✓');};
-window.removeGameFromCatalog=async function(i){if(!await nbConfirm('Se quitará del catálogo.','¿Quitar juego?','Quitar'))return;state.catalog.splice(i,1);await window.saveState();};
-window.confirmReset=async function(){if(!await nbConfirm('Se borran los juegos del torneo actual. Los torneos archivados se conservan.','¿Reiniciar torneo?','Reiniciar'))return;state.games=[];await window.saveState();showToast('Torneo reiniciado');};
+window.removeGameFromCatalog=async function(i){if(!await nbConfirm('Se quitará del catálogo.','¿Quitar juego?','Quitar'))return;const item=state.catalog.splice(i,1)[0];await window.saveState();offerUndo('Quitaste '+item.name,{kind:'catalog',item,index:i});};
+window.confirmReset=async function(){if(!await nbConfirm('Se borran los juegos del torneo actual. Los torneos archivados se conservan.','¿Reiniciar torneo?','Reiniciar'))return;const items=state.games||[];state.games=[];await window.saveState();if(items.length)offerUndo('Torneo reiniciado',{kind:'games',items,archived:(state.archive||[]).length,started:!!state._tournamentStarted});else showToast('Torneo reiniciado');};
 
 window.setFilter=function(key,val,btn){
   catalogFilters[key]=val;
@@ -2482,6 +2485,7 @@ window.tsrSave = function() {
 
 window.cancelTournament = async function() {
   if(!await nbConfirm('Se descartarán todos los juegos de este torneo. No se archivará nada. Los jugadores y fotos se conservan.','¿Cancelar torneo?','Cancelar torneo')) return;
+  const undo={kind:'tournament',archived:(state.archive||[]).length,items:state.games||[],fields:Object.fromEntries(['bathroom','host','tableGames','activePlayers','_tournamentStarted'].map(f=>[f,state[f]??null]))};
   state.games = [];
   state.bathroom = null;
   state.host = null;
@@ -2497,8 +2501,8 @@ window.cancelTournament = async function() {
   var toc=document.getElementById('turnOrderCount');if(toc)toc.textContent='';
   var tpp=document.getElementById('turnPlayerPicker');if(tpp)tpp.innerHTML='';
   await window.saveState();
+  offerUndo('Torneo cancelado',undo);
   playSound('delete');
-  showToast('Torneo cancelado');
   window.goTo('board', document.querySelector('.nav button'));
 };
 
@@ -2784,6 +2788,26 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
+// ==================== DESHACER AL BORRAR (ver js/undo.js) ====================
+// Tras un borrado aparece una barra con "Deshacer" durante unos segundos (solo el último borrado).
+const UNDO_MS=8000;
+let undoRec=null,undoTimer=null;
+function hideUndo(){undoRec=null;clearTimeout(undoTimer);document.getElementById('undoBar').classList.remove('show');}
+function offerUndo(msg,rec){
+  undoRec=rec;clearTimeout(undoTimer);
+  document.getElementById('undoMsg').textContent=msg;
+  document.getElementById('undoBar').classList.add('show');
+  undoTimer=setTimeout(hideUndo,UNDO_MS);
+}
+window.undoLast=async function(){
+  const rec=undoRec;if(!rec)return;
+  hideUndo();
+  const r=undoDelete(state,rec);
+  if(!r.ok){showToast(r.error);return;}
+  await window.saveState();window.render();
+  if(rec.kind==='quote'&&profileName===rec.name)renderProfileQuotes(rec.name);
+  showToast('Recuperado ✓');playSound('success');
+};
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 
 // Init — explicit bridge resolution

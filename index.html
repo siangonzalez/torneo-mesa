@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torneo de Mesa v3</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=3.11.1">
+<link rel="stylesheet" href="css/styles.css?v=3.12.0">
 <!-- Bloquea toques hasta que js/app.js termine de cargar (lo quita al final) -->
 <style>body.booting{pointer-events:none}</style>
 </head>
@@ -432,6 +432,10 @@
 
 <button class="fab" onclick="goTo('dice',this)" title="Mesa: Dados + Timer" id="fabBtn">🎲</button>
 
+<div class="undo-bar" id="undoBar" role="status">
+  <span id="undoMsg"></span>
+  <button class="nb-btn nb-btn-sm nb-btn-green" onclick="undoLast()">↩ Deshacer</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <!-- Archive tournament modal -->
@@ -552,6 +556,6 @@
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=3.11.1"></script>
+<script type="module" src="js/app.js?v=3.12.0"></script>
 </body>
 </html>

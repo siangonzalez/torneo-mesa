@@ -16,6 +16,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `sync.js` — diff del estado a escrituras multi-ruta de Firebase, push keys, `encodeKey`/`decodeKey`.
   - `players.js` — cambiar el nombre de un jugador en todo el estado.
   - `table.js` — juegos que tiene cada jugador y juegos disponibles según el anfitrión.
+  - `undo.js` — deshacer un borrado (partida, reinicio, torneo cancelado, jugador, juego del catálogo, frase) sobre el estado actual.
   - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
   - `dice.js` — SVG y valores de los dados.
   - `text.js` — `escHtml` y `cleanName`.
@@ -50,4 +51,4 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
 
 ## Ideas pendientes (no pedidas todavía)
 
-Botón de respaldo/exportar, deshacer al borrar, guardar escrituras offline aunque se cierre la app, timer a pantalla completa, compartir marcador como imagen, reordenar turnos arrastrando, penalización al jugador más lento, transiciones entre pantallas, mostrar quién trajo un juego cuando varios lo tienen.
+Botón de respaldo/exportar, guardar escrituras offline aunque se cierre la app, timer a pantalla completa, compartir marcador como imagen, reordenar turnos arrastrando, penalización al jugador más lento, transiciones entre pantallas, mostrar quién trajo un juego cuando varios lo tienen.
