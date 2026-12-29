@@ -1,0 +1,53 @@
+# Torneo de Mesa — guía para Claude
+
+PWA del torneo de juegos de mesa de Sian y su grupo de amigos ("Juegolimpiadas").
+Publicada en GitHub Pages: https://siangonzalez.github.io/torneo-mesa/ (se publica sola al hacer push a `main`).
+Sian prefiere que Claude haga los cambios, los pruebe y haga commit + push él mismo. Todo en español.
+
+## Estructura
+
+Sin build ni frameworks: HTML + CSS + módulos ES nativos.
+
+- `index.html` — solo markup (pantallas, modales). Los `onclick` llaman funciones `window.X` definidas en `js/app.js`.
+- `css/styles.css` — estilo neobrutalista (bordes negros, sombras sólidas, Space Grotesk). Media queries para iPad (≥768px y ≥1100px).
+- `js/app.js` — UI, estado y Firebase (Auth + Realtime Database v10.12.0 por CDN).
+- Módulos puros con pruebas (sin DOM ni Firebase):
+  - `scoring.js` — puntajes ("Rivales vencidos", mejores N partidas), desglose por jugador, ranking general.
+  - `sync.js` — diff del estado a escrituras multi-ruta de Firebase, push keys, `encodeKey`/`decodeKey`.
+  - `players.js` — cambiar el nombre de un jugador en todo el estado.
+  - `table.js` — juegos que tiene cada jugador y juegos disponibles según el anfitrión.
+  - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
+  - `dice.js` — SVG y valores de los dados.
+  - `text.js` — `escHtml` y `cleanName`.
+- `sw.js` — service worker (offline). `pa-dentro/` — juego de fiesta aparte, enlazado desde la barra superior.
+- `database.rules.json` — reglas de RTDB (copia de las publicadas en la consola de Firebase).
+- `tests/` — `node --test`.
+
+## Reglas al cambiar algo
+
+1. **Versión**: al publicar, subir la versión en los 4 lugares a la vez: `?v=X` en `index.html`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `tests/sw.test.js` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
+2. **Seguridad**: todo texto del usuario pasa por `escHtml` al pintar HTML. Los nombres se pasan a los botones con `data-*` (`this.dataset.pn`), nunca dentro del string del onclick.
+3. **Nombres como llave**: el nombre del jugador es la llave en partidas, equipos, archivo, fotos, frases, baño, colecciones y anfitrión. Si se agrega un campo nuevo que guarde nombres, actualizar `renamePlayer` en `players.js` y su prueba.
+4. **Claves de Firebase**: los nombres en claves de mapas se codifican con `encodeKey` (tildes, puntos, etc.).
+5. Lógica nueva que se pueda probar → módulo puro + prueba en `tests/`. Correr `npm test` antes de cada commit.
+6. Probar en navegador a ancho de celular (390px) y de iPad (1180px) antes de publicar.
+
+## Datos (Firebase RTDB, proyecto `torneo-mesa`)
+
+- `torneo_v2` — estado del torneo: `name`, `system`, `bestN`, `_tournamentStarted`, `players` (roster permanente), `activePlayers` (torneo actual), `games` y `archive` (push keys; los viejos son arrays numéricos), `catalog`, `quotes` y `quotesSeeded`, `bathroom` (idas al baño, se reinicia al cerrar), `collections` (juegos de cada jugador), `host` y `tableGames` (casa del torneo actual).
+- `bathroom` y `collections` se escriben clave por clave (`MAP_FIELDS` en `sync.js`); los demás campos se escriben completos.
+- `torneo_photos/<encodeKey(nombre)>` — fotos en base64.
+- `torneo` — datos de la v1 (solo lectura).
+- Acceso con Google: `allowed/<correo con . → ,>` = true para entrar; `admins/...` para aprobar solicitudes (`requests/<uid>`). Las reglas están publicadas: sin sesión, todo da "Permission denied".
+- Nunca usar "Importar JSON" en la raíz de la base de datos desde la consola.
+
+## Puntaje
+
+- Sistema "Rivales vencidos": (2·rivales por debajo + 1) / N × 100. Los que no quedaron en el podio empatan en el último lugar. `balanced` es alias.
+- El marcador cuenta las mejores N partidas de cada jugador (por defecto 5).
+- Multiplicador por complejidad del juego. Empates comparten puesto.
+- Los torneos archivados guardan su `system` y `bestN`; los viejos sin esos campos usan proporcional y todas las partidas.
+
+## Ideas pendientes (no pedidas todavía)
+
+Botón de respaldo/exportar, deshacer al borrar, encabezado del marcador apretado en celular, guardar escrituras offline aunque se cierre la app, timer a pantalla completa, compartir marcador como imagen, reordenar turnos arrastrando, penalización al jugador más lento, transiciones entre pantallas, mostrar quién trajo un juego cuando varios lo tienen.
