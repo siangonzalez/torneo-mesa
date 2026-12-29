@@ -3,13 +3,21 @@ body{font-family:"Space Grotesk",-apple-system,sans-serif;background:#E8F5A3;min
 .app{max-width:480px;margin:0 auto;padding:0 0 72px;}
 
 /* TOPBAR */
-.topbar{background:#FF6B9D;border-bottom:3px solid #000;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
-.topbar-title{font-size:17px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:-.3px;}
-.topbar-sub{font-size:11px;font-weight:700;color:#000;display:flex;align-items:center;gap:5px;margin-top:2px;}
+.topbar{background:#FF6B9D;border-bottom:3px solid #000;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:10;}
+.topbar-info{min-width:0;}
+.topbar-title{overflow-wrap:anywhere;line-height:1.15;font-size:17px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:-.3px;}
+.topbar-sub{font-size:11px;font-weight:700;color:#000;display:flex;align-items:center;gap:5px;margin-top:4px;}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:#A3E635;border:2px solid #000;display:inline-block;flex-shrink:0;}
 .sync-dot.off{background:#fff;}
 .sync-dot.syncing{background:#FFE066;}
-.game-count-badge{font-size:12px;font-weight:700;color:#000;background:#A3E635;border:2px solid #000;padding:3px 10px;border-radius:6px;box-shadow:2px 2px 0 #000;}
+.game-count-badge{flex-shrink:0;white-space:nowrap;font-size:11px;font-weight:700;color:#000;background:#A3E635;border:2px solid #000;padding:0 6px;border-radius:5px;margin-left:3px;}
+/* Botones de la barra superior y del marcador: siempre en una sola línea */
+.topbar-actions,.board-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.topbar-actions .nb-btn,.board-actions .nb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;padding:4px 8px;font-size:11px;white-space:nowrap;text-decoration:none;}
+.board-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.board-head .nb-card-title{margin:0;white-space:nowrap;}
+.board-actions{margin-left:auto;}
+.wide-only{display:none;}
 
 /* NAV */
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:3px solid #000;display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom);}
@@ -255,6 +263,7 @@ body{font-family:"Space Grotesk",-apple-system,sans-serif;background:#E8F5A3;min
 
 /* ==================== iPad y pantallas anchas ==================== */
 @media (min-width:768px){
+  .wide-only{display:inline;}
   .app{max-width:1040px;padding:0 20px 92px;}
   .nav{max-width:1040px;}
   .page{padding:16px 0 0;}

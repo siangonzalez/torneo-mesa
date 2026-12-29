@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Torneo de Mesa v3</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=3.11.0">
+<link rel="stylesheet" href="css/styles.css?v=3.11.1">
 <!-- Bloquea toques hasta que js/app.js termine de cargar (lo quita al final) -->
 <style>body.booting{pointer-events:none}</style>
 </head>
@@ -30,23 +30,22 @@
 </div>
 <div class="app">
   <div class="topbar">
-    <div>
+    <div class="topbar-info">
       <div class="topbar-title" id="tourneyName">Torneo de Mesa</div>
-      <div class="topbar-sub"><span class="sync-dot off" id="syncDot"></span><span id="syncLabel">conectando...</span></div>
+      <div class="topbar-sub"><span class="sync-dot off" id="syncDot"></span><span id="syncLabel">conectando...</span><span class="game-count-badge" id="gameCount">0 juegos</span></div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="game-count-badge" id="gameCount">0 juegos</span>
-      <a class="nb-btn nb-btn-sm nb-btn-yellow" href="pa-dentro/" style="font-size:11px;padding:4px 8px;text-decoration:none;" title="Abrir el juego de retos Pa' Dentro">🍻 Pa' Dentro</a>
-      <button class="nb-btn nb-btn-sm nb-btn-green" onclick="closeTournament()" style="font-size:11px;padding:4px 8px;">🏆 Cerrar</button>
+    <div class="topbar-actions">
+      <a class="nb-btn nb-btn-sm nb-btn-yellow" href="pa-dentro/" title="Abrir el juego de retos Pa' Dentro">🍻 Pa' Dentro</a>
+      <button class="nb-btn nb-btn-sm nb-btn-green" onclick="closeTournament()">🏆 Cerrar</button>
     </div>
   </div>
 
   <!-- MARCADOR -->
   <div class="page active" id="pg-board">
     <div class="nb-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-        <span class="nb-card-title" style="margin:0;">Marcador en vivo</span>
-        <div style="display:flex;gap:6px;" id="boardActions"></div>
+      <div class="board-head">
+        <span class="nb-card-title">Marcador<span class="wide-only"> en vivo</span></span>
+        <div class="board-actions" id="boardActions"></div>
       </div>
       <div id="leaderList"><div class="nb-empty">Agrega jugadores en Ajustes.</div></div>
     </div>
@@ -553,6 +552,6 @@
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=3.11.0"></script>
+<script type="module" src="js/app.js?v=3.11.1"></script>
 </body>
 </html>

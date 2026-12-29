@@ -50,4 +50,4 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
 
 ## Ideas pendientes (no pedidas todavía)
 
-Botón de respaldo/exportar, deshacer al borrar, encabezado del marcador apretado en celular, guardar escrituras offline aunque se cierre la app, timer a pantalla completa, compartir marcador como imagen, reordenar turnos arrastrando, penalización al jugador más lento, transiciones entre pantallas, mostrar quién trajo un juego cuando varios lo tienen.
+Botón de respaldo/exportar, deshacer al borrar, guardar escrituras offline aunque se cierre la app, timer a pantalla completa, compartir marcador como imagen, reordenar turnos arrastrando, penalización al jugador más lento, transiciones entre pantallas, mostrar quién trajo un juego cuando varios lo tienen.

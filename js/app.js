@@ -1,13 +1,13 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,onValue,update,push,get,set}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.11.0";
-import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.11.0";
-import{escHtml,cleanName}from"./text.js?v=3.11.0";
-import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.11.0";
-import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.11.0";
-import{renamePlayer}from"./players.js?v=3.11.0";
-import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.11.0";
+import{DEFAULT_BEST_N,normSystem,scoreGame,playersInGames,computeScores as computeStandings,computeDisplayRanks,getTiedWith,gameWinners,playerBreakdown,overallRanking}from"./scoring.js?v=3.11.1";
+import{ROOT_PATH,PHOTOS_PATH,normalizeRemote,computeUpdates,photosFromRemote,computePhotoUpdates,photoMigrationUpdates,encodeKey}from"./sync.js?v=3.11.1";
+import{escHtml,cleanName}from"./text.js?v=3.11.1";
+import{dieSVG,rollValues,dieBadge}from"./dice.js?v=3.11.1";
+import{cleanQuote,seedQuotesFor,statFacts,pickSplash,restrictPool}from"./quotes.js?v=3.11.1";
+import{renamePlayer}from"./players.js?v=3.11.1";
+import{collectionOf,tableOptions,tableGames,owners}from"./table.js?v=3.11.1";
 const firebaseConfig = {
   apiKey: "AIzaSyAh_JOEu_hU-GpaJnf-rsMEa1p2hpfuy_k",
   authDomain: "torneo-mesa.firebaseapp.com",
@@ -529,11 +529,11 @@ window.render=function(){
   const ba=document.getElementById('boardActions');
   if(ba){
     if(state._tournamentStarted&&(state.activePlayers||[]).length){
-      ba.innerHTML='<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="shareScoreboard()" style="font-size:11px;padding:4px 8px;">📤</button>'+
-        '<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="openCuriosity()" title="Dato curioso" style="font-size:11px;padding:4px 8px;">💬</button>'+
-        '<button class="nb-btn nb-btn-sm nb-btn-pink" onclick="openQueJugamos()" style="color:#000;">🎲 ¿Qué jugamos?</button>';
+      ba.innerHTML='<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="shareScoreboard()" title="Compartir marcador" aria-label="Compartir marcador">📤</button>'+
+        '<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="openCuriosity()" title="Dato curioso" aria-label="Dato curioso">💬</button>'+
+        '<button class="nb-btn nb-btn-sm nb-btn-pink" onclick="openQueJugamos()">🎲 ¿Qué jugamos?</button>';
     } else {
-      ba.innerHTML=(state.players||[]).length?'<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="openCuriosity()" style="font-size:11px;padding:4px 8px;">💬 Dato curioso</button>':'';
+      ba.innerHTML=(state.players||[]).length?'<button class="nb-btn nb-btn-sm nb-btn-yellow" onclick="openCuriosity()">💬 Dato curioso</button>':'';
     }
   }
   const board=document.getElementById('leaderList');
