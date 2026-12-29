@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { newGame, readGame, statOf, applySetup, isRecent, RESUME_MS } from '../js/padentro.js';
+import { newGame, readGame, statOf, applySetup, isRecent, RESUME_MS, groupPick, charge } from '../js/padentro.js';
 
 const setup = (players, mode = 's', custom = []) => ({ players, mode, custom });
 function game(players, turn, o) {
@@ -66,4 +66,24 @@ test('pa-dentro usa la misma versión que sw.js', () => {
   const v = read('sw.js').match(/APP_VERSION = '([\d.]+)'/)[1];
   assert.match(read('pa-dentro/index.html'), new RegExp(`padentro\\.js\\?v=${v.replaceAll('.', '\\.')}"`));
   assert.ok(read('sw.js').includes('js/padentro.js${V}'));
+});
+
+test('cartas de grupo: a quién se puede marcar', () => {
+  const P = ['Ana', 'Beto', 'Caro'];
+  assert.deepEqual(groupPick({ t: 'nunca', x: 'Yo nunca…' }, P, 'Ana', 'Beto'), { names: P, picked: [], single: false });
+  assert.deepEqual(groupPick({ t: 'todos', x: '¡Brindis! Todos toman.' }, P, 'Ana', 'Beto').picked, P);
+  assert.deepEqual(groupPick({ t: 'todos', x: 'Toman todos los que tengan mascota.' }, P, 'Ana', 'Beto').picked, []);
+  assert.deepEqual(groupPick({ t: 'duelo', x: '' }, P, 'Caro', 'Beto'), { names: ['Caro', 'Beto'], picked: [], single: true });
+  for (const t of ['reto', 'regla', 'comodin']) assert.equal(groupPick({ t, x: '' }, P, 'Ana', 'Beto'), null);
+});
+
+test('charge suma a cada uno y avisa a quién le toca agua', () => {
+  const g = game(['Ana', 'Beto', 'Caro'], 0, 'Beto');
+  statOf(g, 'Ana').pay = 7; statOf(g, 'Beto').pay = 8;
+  assert.deepEqual(charge(g, ['Ana', 'Beto'], 2), [{ name: 'Ana', pay: 9 }]);
+  assert.equal(statOf(g, 'Beto').pay, 10);
+  assert.equal(statOf(g, 'Caro').pay, 0);
+  g.mode = 'z';
+  assert.deepEqual(charge(g, ['Ana'], 2), []);
+  assert.deepEqual([statOf(g, 'Ana').cas, statOf(g, 'Ana').pay], [1, 9]);
 });

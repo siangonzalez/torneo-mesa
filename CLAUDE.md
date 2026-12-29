@@ -17,7 +17,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `players.js` — cambiar el nombre de un jugador en todo el estado.
   - `table.js` — juegos que tiene cada jugador y juegos disponibles según el anfitrión.
   - `undo.js` — deshacer un borrado (partida, reinicio, torneo cancelado, jugador, juego del catálogo, frase) sobre el estado actual.
-  - `padentro.js` — partida guardada de Pa' Dentro (marcador por nombre, retomar, cambiar jugadores o modo).
+  - `padentro.js` — partida guardada de Pa' Dentro (marcador por nombre, retomar, cambiar jugadores o modo, quién toma en las cartas de grupo).
   - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
   - `dice.js` — SVG y valores de los dados.
   - `text.js` — `escHtml` y `cleanName`.

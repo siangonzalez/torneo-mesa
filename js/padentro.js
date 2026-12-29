@@ -55,3 +55,29 @@ export function applySetup(game, { players, mode, custom }) {
   game.own = ownKey(custom);
   return { deck, card };
 }
+
+// ---------- Cartas de grupo: quién toma ----------
+const GROUP = ['nunca', 'probable', 'todos', 'duelo', 'prefieres'];
+export const WATER_EVERY = 8; // cada tantos tragos toca un vaso de agua
+
+// Nombres que se pueden marcar en una carta y los que vienen marcados. null si no es de grupo.
+// En un duelo solo aparecen los dos que se enfrentan y pierde uno solo (single).
+export function groupPick(card, players, j, o) {
+  if (!GROUP.includes(card.t)) return null;
+  if (card.t === 'duelo') return { names: [j, o], picked: [], single: true };
+  return { names: players.slice(), picked: /todos toman/i.test(card.x) ? players.slice() : [], single: false };
+}
+
+// Suma los tragos (o un castigo, en modo sin alcohol) a cada nombre.
+// Devuelve a quiénes les toca un vaso de agua: [{name, pay}].
+export function charge(game, names, n) {
+  const water = [];
+  names.forEach(name => {
+    const s = statOf(game, name);
+    if (game.mode === 'z') { s.cas++; return; }
+    const before = Math.floor(s.pay / WATER_EVERY);
+    s.pay += n;
+    if (Math.floor(s.pay / WATER_EVERY) > before) water.push({ name, pay: s.pay });
+  });
+  return water;
+}
