@@ -6,7 +6,7 @@
 // Estado: fase 'sala' → 'jugar' → 'juzgar' → 'resultado' → … → 'fin'.
 //   jug: [{id, n: nombre, p: puntos, m: mano}] en orden de turno; zar: id del Card Czar;
 //   negra: posición en NEGRAS; jugadas: [{id, c: [blancas]}]; mb / mn: mazos por repartir.
-import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.15.0';
+import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.15.1';
 
 export const MANO = 10, MINIMO = 3, MAXIMO = 16, METAS = [5, 7, 10, 0]; // 0 = hasta acabar las cartas
 

@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1668
 .fila>*{flex:1 1 0}
 label{display:block;font-weight:700;margin:0 0 6px}
 input{width:100%;min-height:50px;border:2px solid var(--n);border-radius:10px;padding:10px 14px;background:var(--b);color:var(--n);font-weight:500;font-size:18px}
+.volver{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .sep{border:0;border-top:2px solid var(--linea);margin:24px 0}
 .barra{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:15px}
 .barra>span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -87,11 +88,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="toast" role="status" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.15.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.15.0";
-import*as C from"../js/cah.js?v=3.15.0";
-import{BLANCAS}from"../js/cahcartas.js?v=3.15.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.15.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.15.1";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.15.1";
+import*as C from"../js/cah.js?v=3.15.1";
+import{BLANCAS}from"../js/cahcartas.js?v=3.15.1";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.15.1";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -115,7 +116,7 @@ const mostrarError=e=>{console.warn(e);toast(ERRORES[e.code]||ERRORES.red)};
 function inicio(){
   const cod=limpiarCodigo(location.search);
   app.className='';pie('');
-  app.innerHTML=`<a href="../" class="mut">← Torneo de Mesa</a><h1>Cards Against Humanity</h1>
+  app.innerHTML=`<a href="../" class="volver">← Torneo de Mesa</a><h1 style="margin-top:14px">Cards Against Humanity</h1>
   ${cod?`<p>Te invitaron a la sala <b>${cod}</b>.</p>`:'<p>Cada persona ve sus cartas en su propio celular. Las cartas están en inglés y son humor negro para adultos.</p>'}
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
   <button class="pri">${cod?'Entrar a la sala':'Crear partida'}</button></form>
@@ -189,6 +190,8 @@ function genteHTML({puntos=true,quitar=false}={}){
   return `<ul class="gente">${g.map(j=>`<li><span>${esc(j.n)}${j.id===sala.yo&&!mesa?' <small>(tú)</small>':''}${j.id===E.zar?' <small>· Card Czar</small>':''}${punto(j.id)}</span>${puntos?`<b class="pt">${j.p}</b>`:''}${quitar&&j.id!==sala.yo?`<button data-a="quitar" data-id="${esc(j.id)}" aria-label="Quitar a ${esc(j.n)}">Quitar</button>`:''}</li>`).join('')}</ul>`;
 }
 const invitar=()=>`<div class="qr">${qrSVG(enlaceSala(location.href,sala.codigo))}</div><div class="codigo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
+// Volver al torneo no saca de la partida: al abrir otra vez el juego se regresa al mismo puesto
+const volver='<a href="../" class="volver">← Torneo de Mesa</a>';
 const metaTxt=m=>m?`${m} puntos`:'Hasta acabar las cartas';
 
 // ---------- Pantallas ----------
@@ -204,7 +207,7 @@ function pintar(){
 }
 function vSala(){
   const f=C.MINIMO-E.jug.length;
-  return[`<div class="dos"><div><h2 style="margin-top:8px">Escaneen para entrar</h2>${invitar()}</div>
+  return[`${volver}<div class="dos"><div><h2 style="margin-top:16px">Escaneen para entrar</h2>${invitar()}</div>
   <div><h2>En la sala: ${E.jug.length}</h2>${E.jug.length?genteHTML({puntos:false,quitar:true}):'<p class="mut">Todavía no ha entrado nadie.</p>'}
   <h2>La partida termina a los</h2><div class="fila metas">${C.METAS.map(m=>`<button data-a="meta" data-m="${m}" aria-pressed="${E.meta===m}" ${m?'':'style="flex-basis:100%"'}>${metaTxt(m)}</button>`).join('')}</div>
   <button class="txt" data-a="salir">Salir de la sala</button></div></div>`,
@@ -244,6 +247,7 @@ function vFin(){
 }
 function pintarMenu(){
   $('menu').innerHTML=`<div class="barra"><span><b style="font-size:20px">Opciones</b></span><button data-a="cerrar">Cerrar</button></div>
+  ${volver}<p class="mut">Conservas tu puesto y tus cartas: vuelve a abrir Cartas para seguir.</p>
   <h2>Invitar a alguien más</h2>${invitar()}<h2>Puntos</h2><p class="mut">Termina: ${E.meta?`a los ${E.meta} puntos`:'al acabar las cartas'}.</p>${genteHTML({quitar:true})}
   <div class="col" style="margin-top:16px">${['jugar','juzgar'].includes(E.fase)?'<button data-a="saltar">Saltar esta ronda</button>':''}<button data-a="salir">Salir de la partida</button></div>`;
 }
