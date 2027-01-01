@@ -19,8 +19,8 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,onValue,get,set,remove,runTransaction,onDisconnect,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import{firebaseConfig}from"./firebaseconfig.js?v=3.20.0";
-import{nuevoCodigo}from"./salacodigo.js?v=3.20.0";
+import{firebaseConfig}from"./firebaseconfig.js?v=3.21.0";
+import{nuevoCodigo}from"./salacodigo.js?v=3.21.0";
 
 const MIAS = 'salas_mias', VENCE_MS = 24 * 60 * 60 * 1000;
 let db = null, auth = null;
