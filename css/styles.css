@@ -14,7 +14,7 @@ body{font-family:"Space Grotesk",-apple-system,sans-serif;background:#E8F5A3;min
 /* Botones de la barra superior y del marcador: siempre en una sola línea */
 .topbar-actions,.board-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
 .topbar-actions .nb-btn,.board-actions .nb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;padding:4px 8px;font-size:11px;white-space:nowrap;text-decoration:none;}
-@media(max-width:479px){.topbar-actions .lbl{display:none;}.topbar-actions a.nb-btn{font-size:16px;}}
+@media(max-width:479px){.topbar{padding:12px;gap:8px;}.topbar-actions{gap:4px;}.topbar-actions .nb-btn{padding:4px 6px;}.topbar-actions .lbl{display:none;}.topbar-actions a.nb-btn{font-size:16px;}}
 .board-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
 .board-head .nb-card-title{margin:0;white-space:nowrap;}
 .board-actions{margin-left:auto;}
