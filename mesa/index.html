@@ -143,7 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 }
 @media(min-width:768px){
   #app,.pie>div{max-width:1080px}
-  #app.corta{max-width:560px}
+  #app.corta{max-width:560px}#app.ini2{max-width:920px}.ini2 .qr.ini{max-width:320px}.ini2 .qr.ini svg{width:300px}
   .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
   .mesas,.muchos .mesas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .mesa{grid-template-columns:104px minmax(0,1fr);padding:8px}
@@ -156,9 +156,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   .carta{height:160px;font-size:17px}.carta .arte{height:68px}.carta .arte svg{width:54px;height:54px}.carta .arte svg+svg{width:38px;height:38px}
   .paso{font-size:18px}
 }
+/* iPad acostado: que el inicio quepa sin bajar */
+@media(min-width:768px) and (max-height:820px){.ini2 .portada{display:none}.ini2 h1{margin:4px 0 8px;font-size:48px}.ini2 .dos .sep{margin:14px 0}.ini2 .dos h2{margin:0 0 6px}.ini2 .qr.ini{max-width:280px}.ini2 .qr.ini svg{width:260px}}
 /* iPad o computador como mesa central: todas las mesas, grandes, para verlas desde lejos */
-.solo-grande{display:none}
-@media(min-width:700px){.solo-grande{display:block}}
 #app.central{max-width:1400px;padding:12px 20px 20px;--h:clamp(78px,12vh,150px)}
 #app.central.p3,#app.central.p4{--h:clamp(90px,20vh,210px)}#app.central.p2{--h:clamp(100px,21vh,240px)}#app.central.p2 .mesas{grid-template-columns:minmax(0,1fr)}
 .central .turno{padding:12px 12px 12px 20px;background:var(--turno);color:var(--n)}
@@ -193,12 +193,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.21.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.21.0";
-import*as M from"../js/mesa.js?v=3.21.0";
-import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.21.0";
-import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.21.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.21.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.21.1";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.21.1";
+import*as M from"../js/mesa.js?v=3.21.1";
+import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.21.1";
+import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.21.1";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.21.1";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='mesa';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -231,15 +231,15 @@ const reglas=()=>`<p>Arma la noche de juegos perfecta: gana quien primero tenga 
 <h2>Cartas especiales</h2><ul class="reglas">${Object.entries(ESPECIALES).map(([k,x])=>`<li>${dibujo(k)}<span><b>${esc(x.nombre)}.</b> ${esc(x.que)}</span></li>`).join('')}</ul>`;
 function inicio(preparar=true){
   const cod=limpiarCodigo(location.search);
-  document.body.className='';app.className='corta';pie('');
+  document.body.className='';app.className=cod?'corta':'corta ini2';pie('');
   app.innerHTML=`${volver}<h1>La Mesa Perfecta</h1><div class="portada">${DE_JUEGO.map((d,i)=>`<span class="c${i}">${dibujo(d)}</span>`).join('')}</div>
   <p>${cod?`Te invitaron a la sala <b>${cod}</b>.`:'Arma tu noche de juegos y dáñasela a los demás. De 2 a 6 personas, cada una en su celular.'}</p>
-  ${cod?'':'<section id="previa" aria-live="polite"></section>'}
+  <div${cod?'':' class="dos"><section id="previa" aria-live="polite"></section><div'}>
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
   <button class="pri" id="ir">${cod?'Entrar a la sala':'Crear partida'}</button></form>
-  <div class="solo-grande"><hr class="sep"><h2>¿Este es el iPad o el computador de la mesa?</h2><p class="mut">Déjalo en el centro: muestra las mesas de todos, el turno y la última jugada. No ocupa un puesto.</p><button data-a="central" style="width:100%">Usar como mesa central</button></div>
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tu puesto.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
   :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>`}
+  <hr class="sep"><h2>¿Tienes un iPad o un computador en la mesa?</h2><p class="mut">Úsalo como pantalla para todos: muestra el QR, las mesas de cada persona y el turno, sin ocupar un puesto.</p><button data-a="central" style="width:100%">Usar como pantalla de la mesa</button>${cod?'':'</div>'}</div>
   <hr class="sep"><h2>Cómo se juega</h2>${reglas()}`;
   $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
   if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n){soltarPrevia();unirse(c,n)}};
@@ -442,7 +442,7 @@ function vFin(){
 }
 function pintarMenu(){
   $('menu').innerHTML=`<div class="barra"><b style="font-size:20px">Opciones</b><button data-a="cerrar">Cerrar</button></div>
-  ${volver}<p class="mut">${central?'Esta pantalla es la mesa central. Si la cierras, la partida sigue en los celulares.':'Conservas tu puesto: vuelve a abrir La Mesa Perfecta para seguir.'}</p>
+  ${volver}<p class="mut">${central?'Esta es la pantalla de la mesa. Si la cierras, la partida sigue en los celulares.':'Conservas tu puesto: vuelve a abrir La Mesa Perfecta para seguir.'}</p>
   ${E.log.length?`<h2>Lo que ha pasado</h2><ol class="pasos" style="list-style:none;padding:0">${E.log.slice(0,10).map(v=>`<li>${esc(M.contar(v,miId()))}</li>`).join('')}</ol>`:''}
   <h2>Cómo se juega</h2>${reglas()}
   <h2>Jugadores</h2>${genteHTML(true)}

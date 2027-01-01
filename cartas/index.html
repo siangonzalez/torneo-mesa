@@ -113,10 +113,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <dialog id="menu"></dialog>
 <dialog id="tarjetas" aria-labelledby="tarTit"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.21.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.21.0";
-import*as C from"../js/cah.js?v=3.21.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.21.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.21.1";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.21.1";
+import*as C from"../js/cah.js?v=3.21.1";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.21.1";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
