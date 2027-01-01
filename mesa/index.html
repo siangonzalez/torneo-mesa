@@ -121,6 +121,9 @@ input{width:100%;min-height:50px;border:2px solid var(--n);border-radius:10px;pa
 .gente button{min-height:44px;padding:6px 12px;font-size:14px}
 .qr{background:#fff;border-radius:14px;padding:8px;max-width:300px;margin:0 auto}
 .qr svg{display:block;width:100%;height:auto}
+#previa{margin-bottom:18px}
+.qr.ini{max-width:236px;min-height:120px;aspect-ratio:1;display:grid;place-items:center;color:var(--n);text-align:center;font-weight:700}
+.qr.ini svg{width:220px;max-width:100%}
 .codigo{text-align:center;font-size:36px;letter-spacing:.12em;margin:12px 0 4px;padding-left:.12em}
 .aviso{background:#fff;color:var(--n);border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:700;display:flex;align-items:center;gap:10px}
 .aviso span{flex:1;min-width:0}
@@ -162,12 +165,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.19.1";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.19.1";
-import*as M from"../js/mesa.js?v=3.19.1";
-import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.19.1";
-import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.19.1";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.19.1";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.20.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.20.0";
+import*as M from"../js/mesa.js?v=3.20.0";
+import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.20.0";
+import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.20.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.20.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='mesa';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -196,18 +199,54 @@ const reglas=()=>`<p>Arma la noche de juegos perfecta: gana quien primero tenga 
 <li>${dibujo('candado')}<span>Con dos soluciones queda <b>enfundado</b>: ya nadie lo daña ni se lo lleva. Solo se mueve con «Cambio de puesto».</span></li></ul>
 <h2>En tu turno</h2><ol class="pasos"><li>Juega una carta, o cambia una, dos o las tres.</li><li>Siempre vuelves a quedar con tres.</li><li>Los problemas y soluciones sirven en juegos de su color. Los comodines, en cualquiera.</li><li>No puedes tener dos juegos del mismo color.</li></ol>
 <h2>Cartas especiales</h2><ul class="reglas">${Object.entries(ESPECIALES).map(([k,x])=>`<li>${dibujo(k)}<span><b>${esc(x.nombre)}.</b> ${esc(x.que)}</span></li>`).join('')}</ul>`;
-function inicio(){
+function inicio(preparar=true){
   const cod=limpiarCodigo(location.search);
   document.body.className='';app.className='corta';pie('');
   app.innerHTML=`${volver}<h1>La Mesa Perfecta</h1><div class="portada">${DE_JUEGO.map((d,i)=>`<span class="c${i}">${dibujo(d)}</span>`).join('')}</div>
   <p>${cod?`Te invitaron a la sala <b>${cod}</b>.`:'Arma tu noche de juegos y dáñasela a los demás. De 2 a 6 personas, cada una en su celular.'}</p>
+  ${cod?'':'<section id="previa" aria-live="polite"></section>'}
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
-  <button class="pri">${cod?'Entrar a la sala':'Crear partida'}</button></form>
+  <button class="pri" id="ir">${cod?'Entrar a la sala':'Crear partida'}</button></form>
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tu puesto.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
   :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>`}
   <hr class="sep"><h2>Cómo se juega</h2>${reglas()}`;
   $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
-  if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n)unirse(c,n)};
+  if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n){soltarPrevia();unirse(c,n)}};
+  if(!cod){pintarPrevia();if(preparar)prepararPrevia()}
+}
+// Sala lista desde el inicio: el QR se ve sin crear nada y la gente puede entrar de una vez.
+// Mientras nadie la use se vuelve a mostrar la misma, para no llenar Firebase de salas vacías.
+let previa=null; // {s: sala o null mientras carga, E, aqui, lista: promesa, falla}
+function prepararPrevia(){
+  if(previa&&!previa.falla)return pintarPrevia();
+  const p=previa={s:null,E:null,aqui:[],falla:false};
+  p.lista=(async()=>{
+    const g=limpiarCodigo(leer('mesap_previa'));let s=null;
+    if(g)try{s=await abrirSala(g,JUEGO)}catch(e){if(e.code==='red'||e.code==='sin-activar')throw e}
+    if(s&&!await oirPrevia(p,s)){s.cerrar();s=null}
+    if(!s){s=await crearSala(JUEGO,M.nueva());guardar('mesap_previa',s.codigo);await oirPrevia(p,s)}
+    if(previa!==p){s.cerrar();return null}
+    p.s=s;pintarPrevia();return s;
+  })().catch(e=>{console.warn(e);p.falla=true;if(previa===p)pintarPrevia();return null});
+  pintarPrevia();
+}
+// Escucha la sala. Responde si sirve para mostrarla: sin empezar y vacía, o con alguien conectado.
+function oirPrevia(p,s){
+  return new Promise(ok=>{
+    let e1=false,a1=false;
+    const ver=()=>{if(e1&&a1)ok(!!p.E&&p.E.fase==='sala'&&(!p.E.jug.length||p.E.jug.some(j=>p.aqui.includes(j.id))));if(p.s===s&&previa===p)pintarPrevia()};
+    s.escuchar({estado:e=>{p.E=e;e1=true;ver()},presentes:a=>{p.aqui=a;a1=true;ver()}});
+    setTimeout(()=>ok(false),8000);
+  });
+}
+function soltarPrevia(){const p=previa;previa=null;p?.s?.cerrar()}
+function pintarPrevia(){
+  const c=$('previa');if(!c)return;
+  const s=previa?.s,js=s&&previa.E?.jug||[],cod=s?.codigo||'';
+  if(c.dataset.cod!==cod||!cod){c.dataset.cod=cod;
+    c.innerHTML=`<h2 style="text-align:center">Escaneen para unirse</h2><div class="qr ini">${s?qrSVG(enlaceSala(location.href,cod)):previa?.falla?'No hay conexión para mostrar el QR.':'Preparando el QR…'}</div>${s?`<div class="codigo gordo">${cod}</div>`:''}<p class="mut" id="van" style="text-align:center"></p>`}
+  $('van').textContent=js.length?`${previa.E.fase==='jugar'?'Ya están jugando':'Ya entraron'}: ${js.map(j=>j.n).join(', ')}`:s?'Apunta la cámara del celular al QR.':previa?.falla?'Toca «Crear partida» para intentarlo otra vez.':'';
+  $('ir').textContent=js.length?'Entrar a la partida':'Crear partida';
 }
 function pedirNombre(){
   const n=cleanName($('nom').value).slice(0,20).trim();
@@ -219,7 +258,11 @@ async function conBoton(fn){
   const bs=[...app.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);
   try{await fn()}catch(e){mostrarError(e);bs.forEach(b=>b.disabled=false)}finally{ocupado=false}
 }
-const crear=n=>conBoton(async()=>{const s=await crearSala(JUEGO,M.nueva());await s.actuar(x=>M.entrar(x,s.yo,n));empezar(s)});
+const crear=n=>conBoton(async()=>{
+  const p=previa,s=await p?.lista||await crearSala(JUEGO,M.nueva());
+  await s.actuar(x=>M.entrar(x,s.yo,n,p?.s===s?p.aqui:[]));
+  previa=null;guardar('mesap_previa','');empezar(s,true);
+});
 const unirse=(cod,n)=>conBoton(async()=>{
   const s=await abrirSala(cod,JUEGO);
   // Primero se mira quién está conectado: si el nombre es de alguien ausente, se recupera su puesto.
@@ -421,11 +464,11 @@ for(const el of[app,$('pie'),$('menu')])el.addEventListener('click',tocar);
 
 // ---------- Arranque: si este celular ya estaba en la sala, vuelve directo ----------
 (async()=>{
-  inicio();
-  const g=leer('mesap_sala'),cod=limpiarCodigo(location.search);
-  if(!g||(cod&&cod!==g))return;
+  const g=leer('mesap_sala'),cod=limpiarCodigo(location.search),vuelve=g&&(!cod||cod===g);
+  inicio(!vuelve);
+  if(!vuelve)return;
   conBoton(async()=>{
-    let s;try{s=await abrirSala(g,JUEGO)}catch(e){if(e.code==='no-existe'){guardar('mesap_sala','');if(cod)throw e;return app.querySelectorAll('button').forEach(b=>b.disabled=false)}throw e}
+    let s;try{s=await abrirSala(g,JUEGO)}catch(e){if(e.code==='no-existe'){guardar('mesap_sala','');if(cod)throw e;app.querySelectorAll('button').forEach(b=>b.disabled=false);return prepararPrevia()}throw e}
     empezar(s);
   });
 })();

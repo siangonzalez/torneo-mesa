@@ -26,7 +26,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `text.js` — `escHtml` y `cleanName`.
 - `sw.js` — service worker (offline). `pa-dentro/` — juego de fiesta aparte, enlazado desde la barra superior.
 - `cartas/` — Cards Against Humanity, cada persona en su celular.
-- `mesa/` — La Mesa Perfecta, juego de cartas propio para 2 a 6 personas, cada una en su celular.
+- `mesa/` — La Mesa Perfecta, juego de cartas propio para 2 a 6 personas, cada una en su celular. El inicio ya muestra el QR: prepara una sala al abrir (`mesap_previa`) y reutiliza la misma mientras nadie la use.
 - `js/sala.js` — **salas reutilizables**: conecta varios celulares a la misma partida por Firebase. Para un juego nuevo: `crearSala`/`abrirSala`, `escuchar`, `actuar(fn pura)`; las reglas del juego van en un módulo puro como `cah.js`. Usa sesión anónima en una app de Firebase aparte, sin tocar la sesión del torneo.
 - `js/firebaseconfig.js` — configuración pública de Firebase compartida.
 - `database.rules.json` — reglas de RTDB (copia de las publicadas en la consola de Firebase).
