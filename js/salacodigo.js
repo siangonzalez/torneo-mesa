@@ -1,7 +1,7 @@
 // ==================== CÓDIGOS E INVITACIONES DE SALA ====================
 // Partes de las salas que no necesitan Firebase (ver sala.js): el código que identifica una
 // sala, el enlace para entrar y el dibujo del QR. Sirve para cualquier juego.
-import { qrcode } from './vendor/qrcode.js?v=3.19.0';
+import { qrcode } from './vendor/qrcode.js?v=3.19.1';
 
 // Sin letras ni números que se confundan al dictarlos (0/O, 1/I/L, 5/S, 2/Z, 8/B, U/V).
 const LETRAS = 'ACDEFGHJKMNPQRTWXY34679';

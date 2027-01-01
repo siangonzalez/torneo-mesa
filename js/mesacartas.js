@@ -6,21 +6,21 @@
 
 export const JUEGOS = [
   { nombre: 'La Isla', color: 'amarillo',
-    problemas: ['Salió el 7', 'Nadie te cambia nada', 'Te cerraron la carretera', 'Tu número nunca sale'],
-    soluciones: ['Te cambio dos ovejas por un trigo', 'Encontraste puerto', '¡Por fin salió tu número!', 'Te regalaron un ladrillo'] },
+    problemas: ['Salió el 7', 'Nadie te cambia nada', 'Te cerraron la carretera', 'Tus números nunca salen'],
+    soluciones: ['Te cambio dos ovejas por un trigo', 'Encontraste puerto', '¡Por fin un 5!', 'Haga de cuenta que ya lo tiene'] },
   { nombre: 'El Monstruo', color: 'verde',
     problemas: ['Te sacaron de la ciudad', 'Todos te pegan a ti', 'Te quedaste sin energía', 'Lanzaste tres veces para nada'],
-    soluciones: ['Tres corazones', 'Siesta de monstruo', 'Te creció otra cabeza', 'Desayunaste un edificio'] },
+    soluciones: ['Tres corazones', 'Traje monster y gomitas', 'Te creció otra cabeza', 'Desayunaste un edificio'] },
   { nombre: 'Los Piratas', color: 'azul',
-    problemas: ['Te hundieron el barco', 'Se acabó el ron', 'Motín a bordo', 'No sopló el viento'],
-    soluciones: ['Apareció un cofre', 'Viento a favor', 'Cañones nuevos', 'El loro sabía el camino'] },
+    problemas: ['Te hundieron el barco', 'Se acabó el ron', 'Motín a bordo', 'Tormenta'],
+    soluciones: ['Apareció un cofre', 'Plunder Point', 'Cañones nuevos', 'Venciste a la isla'] },
   { nombre: 'La Guerra', color: 'rojo',
-    problemas: ['Perdiste 10 contra 1', 'Tu aliado te traicionó', 'Te rompieron el continente', 'Atacaste por aburrimiento'],
+    problemas: ['Perdiste 10 contra 1', 'Tu aliado te traicionó', 'Ya perdió el ingreso', 'Atacaste por aburrimiento'],
     soluciones: ['Llegaron refuerzos', 'Sacaste puros seises', 'Pacto de no agresión', 'Nadie mira tu frontera'] },
   // El comodín sirve con cualquier color: 1 problema y 4 soluciones
   { nombre: 'Juego prestado', color: 'comodín',
     problemas: ['Se regó la gaseosa'],
-    soluciones: ['Leamos el reglamento', 'Llegó la pizza', 'Apareció la ficha perdida', 'El anfitrión puso orden'] },
+    soluciones: ['Miremos las reglas', 'Llegó la pizza', 'Apareció la ficha perdida', 'Lo que le diga la plataforma, reina'] },
 ];
 
 // `que` se lee al tocar la carta.
