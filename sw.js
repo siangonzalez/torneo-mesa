@@ -11,7 +11,7 @@
 // Al publicar una versión nueva, actualizar APP_VERSION y que coincida con los ?v= de
 // index.html y app.js (lo comprueba tests/sw.test.js).
 
-const APP_VERSION = '3.21.1';
+const APP_VERSION = '3.22.0';
 const SHELL_CACHE = `torneo-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = 'torneo-runtime-v1';
 const V = `?v=${APP_VERSION}`;
@@ -40,6 +40,8 @@ const SHELL_FILES = [
   `js/mesa.js${V}`,
   `js/mesacartas.js${V}`,
   `js/mesadibujos.js${V}`,
+  `js/revancha.js${V}`,
+  `revancha/datos.bin${V}`,
   'manifest.webmanifest',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
@@ -48,6 +50,7 @@ const SHELL_FILES = [
   'pa-dentro/',
   'cartas/',
   'mesa/',
+  'revancha/',
 ];
 
 const FIREBASE_SDK = [
@@ -91,7 +94,7 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate') {
     // Los juegos con página propia se guardan aparte para no pisar la página del torneo.
-    const game = ['pa-dentro/', 'cartas/', 'mesa/'].find(g => url.pathname.includes('/' + g));
+    const game = ['pa-dentro/', 'cartas/', 'mesa/', 'revancha/'].find(g => url.pathname.includes('/' + g));
     const pageKey = game || 'index.html';
     event.respondWith((async () => {
       try {

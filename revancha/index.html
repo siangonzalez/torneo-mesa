@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<title>La Revancha</title>
+<style>
+/* Fondo casi negro, como las cartas de personaje: el color siempre es el de una persona (--c). */
+:root{color-scheme:dark;--f:#0b0a0e;--alta:#1b1922;--linea:#3a3645;--txt:#fff;--mut:#bdb7c7;--n:#100e14;--c:#f4efe6;
+--suma:#f4efe6;--objeto:#7fe0c8;--accion:#ffd24d;--trampa:#ff8f7a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--f);color:var(--txt);font:500 16px/1.4 "Space Grotesk",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#app{flex:1 0 auto;width:100%;max-width:560px;margin:0 auto;padding:12px 12px 24px}
+h1,.gordo{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05}
+h1{font-size:clamp(46px,15vw,76px);margin:16px 0 10px}
+h2{font-size:19px;line-height:1.25;margin:24px 0 10px}
+p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}a{color:inherit}
+button,input{font:inherit;font-weight:700;font-size:17px;line-height:1.2}
+button{color:var(--txt);background:var(--alta);min-height:48px;border:2px solid var(--linea);border-radius:12px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button.pri{background:var(--c);border-color:var(--c);color:var(--n)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.txt{background:none;border:0;text-decoration:underline;padding:10px 0;font-weight:500}
+input{width:100%;min-height:52px;background:#fff;color:var(--n);border:0;border-radius:12px;padding:10px 14px;letter-spacing:.06em;text-transform:uppercase}
+label{display:block;font-weight:700;margin-bottom:6px}
+.col{display:flex;flex-direction:column;gap:12px}.sep{border:0;border-top:1px solid var(--linea);margin:24px 0}
+.volver{display:inline-block;padding:10px 0;font-size:15px}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:12px}.barra button{min-height:44px;padding:8px 14px;font-size:15px}
+.barra small{color:var(--mut);font-size:15px;line-height:1.35}
+/* Atributo del turno */
+.atr{margin:10px 0 12px}.atr .gordo{font-size:clamp(40px,13vw,62px);color:var(--c)}.atr p{margin:4px 0 0;color:var(--mut)}
+/* Filas de jugadores */
+.filas{display:grid;gap:5px}
+.fila{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:3px 12px 3px 3px;min-height:54px;background:var(--alta);border:2px solid transparent;font-weight:500}
+.fila>img,.fila .cara{width:46px;height:46px;border-radius:9px;display:block;object-fit:cover}
+.fila b{font-size:17px;color:var(--c)}.fila small{display:block;color:var(--mut);font-size:14px;line-height:1.3}
+.fila .num{font-size:30px;text-align:right}.fila .num small{font:500 13px/1.2 "Space Grotesk",sans-serif}
+.fila.lista .cara{box-shadow:0 0 0 3px var(--c)}
+.fila.sirve{border-color:var(--c);border-style:dashed}.fila.elegido{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,var(--alta))}
+.fila.primero{background:color-mix(in srgb,var(--c) 26%,var(--alta))}.fila.primero .num{font-size:44px;color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chip{font-size:13px;font-weight:700;line-height:1;color:var(--n);background:var(--suma);border-radius:5px;padding:4px 6px}
+.chip.objeto{background:var(--objeto)}.chip.accion{background:var(--accion)}.chip.trampa{background:var(--trampa)}.chip.propio{background:var(--c)}
+.chip.nula{text-decoration:line-through;opacity:.55}
+.pts{font-size:15px;font-weight:700;color:var(--n);background:var(--c);border-radius:6px;padding:3px 7px;display:inline-block;margin-top:2px;font-family:"Space Grotesk",sans-serif;line-height:1}
+@keyframes sube{from{transform:translateY(14px);opacity:0}}
+.revela .fila{animation:sube .35s both;animation-delay:calc((var(--k))*.13s)}
+.notas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font-size:15px}.notas li{padding-left:14px;position:relative}.notas li::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--c)}
+/* Elegir atributo */
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.op{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;text-align:left;padding:10px 12px;min-height:84px}
+.op .gordo{font-size:38px;color:var(--c)}.op small{grid-column:1/-1;font-weight:500;font-size:13px;line-height:1.3;color:var(--mut)}
+/* Mano */
+.pie{position:sticky;bottom:0;background:#15131b;border-top:1px solid var(--linea);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.pie>div{max-width:560px;margin:0 auto}
+.mano{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.carta{flex:0 0 92px;height:128px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--n);background:var(--suma);border:0;border-radius:11px;padding:8px;overflow:hidden;transition:transform .15s}
+.carta.objeto{background:var(--objeto)}.carta.accion{background:var(--accion)}.carta.trampa{background:var(--trampa)}
+.carta .gordo{font-size:36px}.carta .gordo.pal{font-size:18px}.carta span:last-child{font-size:12px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.carta[aria-pressed=true]{transform:translateY(-7px);box-shadow:0 0 0 4px var(--c)}
+.guia{min-height:42px;display:flex;align-items:center;font-size:15px;line-height:1.3}
+.bot{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:6px}.bot.uno{grid-template-columns:1fr}
+.hab{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:8px 12px;border-color:var(--c);color:var(--c);min-height:46px;font-size:15px}
+.hab small{color:var(--mut);font-weight:500;font-size:13px}.hab[aria-pressed=true]{background:var(--c);color:var(--n)}.hab[aria-pressed=true] small{color:var(--n)}
+.aviso{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accion);color:var(--n);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:700;font-size:15px}
+.aviso button{background:var(--n);border-color:var(--n);font-size:15px;min-height:44px}
+/* Personajes */
+.pers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.per{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;border-color:transparent}
+.per img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.per span{padding:7px 9px 9px;line-height:1.2}.per b{display:block;color:var(--c);font:400 21px/1.1 Anton,Impact,sans-serif}.per small{font-size:13px;color:var(--mut);font-weight:500}
+.per.mio{border-color:var(--c)}.per.ocupado img{opacity:.35}
+.qr{background:#fff;border-radius:14px;padding:6px;max-width:260px;margin:0 auto}.qr svg{display:block;width:100%}
+.codigo{font-size:42px;letter-spacing:.1em;text-align:center;margin:10px 0}
+.grande{display:block;width:min(100%,360px);margin:0 auto}#app:not(.central) .grande{width:min(66%,300px)}
+ul.reglas,ol.reglas{padding-left:20px;margin:0 0 12px}.reglas li{margin-bottom:8px}
+#toast{position:fixed;inset:auto 12px calc(20px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(440px,calc(100% - 24px));background:#fff;color:var(--n);border:0;border-radius:12px;padding:12px 16px;font-weight:700}
+dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;background:#15131b;color:#fff;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}dialog::backdrop{background:#000b}
+.soltar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.soltar .carta{width:100%}
+@media(min-width:700px){#app{max-width:720px}.pie>div{max-width:720px}.pers{gap:12px}.carta{flex-basis:108px;height:140px}dialog{margin:auto;border-radius:18px}.pers.seis{grid-template-columns:repeat(6,1fr)}}
+/* iPad o computador como mesa central */
+#app.central{max-width:1360px;padding:16px 24px 24px}
+.central .atr{display:flex;align-items:baseline;gap:24px;flex-wrap:wrap}.central .atr .gordo{font-size:clamp(64px,9vw,120px)}.central .atr p{font-size:22px;flex:1 1 300px}
+.central .barra small{font-size:20px}.central .barra b{letter-spacing:.1em;color:#fff}
+.central .filas{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}
+.central .fila{grid-template-columns:112px minmax(0,1fr) auto;gap:16px;min-height:126px;padding-right:20px}.central .fila .cara{width:112px;height:112px}
+.central .fila b{font:400 32px/1.1 Anton,Impact,sans-serif}.central .fila small{font-size:18px}.central .fila .num{font-size:58px}.central .fila .num small{font-size:16px}.central .fila.primero .num{font-size:80px}.central .chip{font-size:17px}.central .pts{font-size:20px}
+.central .notas{font-size:20px}.central .dos{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:32px;align-items:start}.central .qr{max-width:380px}
+.central .pers{grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){.central .dos{display:block}.central .filas{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="pie" id="pie" hidden><div></div></div>
+<div id="toast" role="status" popover="manual" hidden></div>
+<dialog id="menu"></dialog>
+<script type="module">
+import{crearSala,abrirSala}from"../js/sala.js?v=3.22.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.0";
+import*as R from"../js/revancha.js?v=3.22.0";
+import{escHtml as esc}from"../js/text.js?v=3.22.0";
+
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.0';
+const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+// D: datos descifrados; E: estado; L: jugada que se está armando; pide: qué falta elegir ('hab' o carta)
+let D=null,clave='',sala=null,E=null,aqui=[],enLinea=true,ocupado=false,central=false,L=null,pide=null,visto='',animar=false;
+const limpio=()=>({cartas:[],hab:false,a:null,atr:null});L=limpio();
+const yo=()=>!central&&E&&sala?R.jugador(E,sala.yo):null,per=j=>D.personajes[j.p],nom=id=>{const j=R.jugador(E,id);return j?per(j).n:'Alguien'};
+const A=R.ATRIBUTOS;
+
+let tToast;
+function toast(t){const e=$('toast'),pop=x=>{try{e[x]?.()}catch{}};pop('hidePopover');e.textContent=t;e.hidden=false;pop('showPopover');clearTimeout(tToast);tToast=setTimeout(()=>{pop('hidePopover');e.hidden=true},4500)}
+const ERRORES={'sin-activar':'Las salas no están activadas en Firebase.','no-existe':'Esa sala no existe o ya se cerró. Revisa el código.','otro-juego':'Ese código es de otro juego.',red:'No hay conexión con la sala. Revisa el internet e intenta de nuevo.'};
+const mostrarError=e=>{console.warn(e);toast(ERRORES[e.code]||ERRORES.red)};
+async function conBoton(fn){if(ocupado)return;ocupado=true;const bs=[...app.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);try{await fn()}catch(e){mostrarError(e)}finally{ocupado=false;bs.forEach(b=>b.disabled=false)}}
+
+// ---------- Código de acceso ----------
+// datos.bin = sal (16) + iv (12) + JSON cifrado con AES-GCM. La clave sale del código con PBKDF2.
+const normal=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function abrir(c){
+  const r=await fetch(DATOS);if(!r.ok)throw Error('red');
+  const b=new Uint8Array(await r.arrayBuffer()),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
+  let t;try{t=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28))}catch{return false}
+  D=JSON.parse(new TextDecoder().decode(t));clave=c;guardar('revancha_clave',c);return true;
+}
+const volver='<a href="../" class="volver">← Torneo de Mesa</a>';
+function puerta(){
+  pie('');app.className='';
+  app.innerHTML=`${volver}<h1>La Revancha</h1><p>Este juego es solo para la mesa. Escribe el código de acceso.</p>
+  <form id="f" class="col"><div><label for="cl">Código de acceso</label><input id="cl" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="pri">Entrar</button></form>`;
+  $('f').onsubmit=e=>{e.preventDefault();const c=normal($('cl').value);if(!c)return toast('Escribe el código.');
+    const b=$('f').querySelector('button');b.disabled=true;b.textContent='Abriendo…';
+    abrir(c).then(ok=>{if(ok)return arrancar();toast('Ese código no es. Revísalo e intenta otra vez.');b.disabled=false;b.textContent='Entrar'},()=>{toast(ERRORES.red);b.disabled=false;b.textContent='Entrar'})};
+}
+
+// ---------- Inicio ----------
+const enlace=()=>enlaceSala(location.href,sala.codigo)+'#'+clave; // quien escanea entra sin escribir el código de acceso
+const reglas=()=>`<ol class="reglas"><li>Son <b>3 rondas</b>. En cada turno, una persona es la anfitriona y elige el atributo. No puede repetir uno que ya eligió.</li>
+<li>Todos juegan <b>en secreto</b> hasta 2 cartas, y su habilidad si quieren. También pueden <b>pasar</b>: no suman puntos, pero roban una carta más.</li>
+<li>Se revela a la vez. Cuenta el valor de tu personaje más tus cartas: el primero gana <b>2 puntos</b> y el segundo, <b>1</b>.</li>
+<li>Si empatan, gana quien tenga menos en su carta de personaje.</li><li>Gana quien tenga más puntos al final.</li></ol>
+<h2>Las cartas</h2><ul class="reglas"><li><b>+2, +4 y +6.</b> Suman ese turno.</li><li><b>Objetos.</b> Se quedan contigo: +${R.AJUSTES.objeto} en ese atributo, desde el mismo turno.</li>
+<li><b>Doble.</b> El turno vale el doble de puntos.</li><li><b>Robar.</b> Te llevas una carta al azar de la mano de alguien.</li><li><b>Quitar.</b> Te llevas un objeto de alguien.</li><li><b>Anular.</b> Borra la mejor carta de suma de alguien.</li><li><b>Cambiazo.</b> Cambias tu total por el de alguien.</li></ul>
+<h2>Habilidades, una vez por ronda</h2><ul class="reglas">${D.personajes.map(p=>`<li><b>${esc(p.n)}: ${esc(p.hab)}.</b> ${esc(p.que)}</li>`).join('')}</ul>`;
+function inicio(){
+  const cod=limpiarCodigo(location.search);pie('');app.className='';document.body.style.cssText='';
+  app.innerHTML=`${volver}<h1>La Revancha</h1><p>${cod?`Te invitaron a la sala <b>${cod}</b>.`:'Cada quien entra con su carta. De 2 a 6 personas, cada una en su celular.'}</p>
+  <div class="pers">${D.personajes.map(p=>`<div class="per" style="--c:${p.color}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b></span></div>`).join('')}</div>
+  <div class="col" style="margin-top:16px">${cod?`<button class="pri" data-a="entrar" data-cod="${cod}">Entrar a la sala</button><button data-a="central">Usar como pantalla de la mesa</button><button class="txt" data-a="otra">Crear otra partida</button>`
+  :`<button class="pri" data-a="crear">Crear partida</button><button data-a="central">Usar este aparato como pantalla de la mesa</button></div><hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código de la sala</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button>Entrar a esa sala</button></form><div>`}</div>
+  <hr class="sep"><h2>Cómo se juega</h2>${reglas()}`;
+  if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);c?unirse(c):toast('El código de la sala tiene 5 letras o números.')};
+}
+const crear=()=>conBoton(async()=>empezar(await crearSala(JUEGO,R.nueva())));
+const unirse=c=>conBoton(async()=>empezar(await abrirSala(c,JUEGO)));
+const usarCentral=()=>conBoton(async()=>{const c=limpiarCodigo(location.search),s=c?await abrirSala(c,JUEGO):await crearSala(JUEGO,R.nueva());await s.actuar(x=>R.retirar(x,s.yo));central=true;empezar(s)});
+function empezar(s){
+  sala=s;E=null;aqui=[];soltar();visto='';guardar('revancha_sala',s.codigo);guardar('revancha_central',central?'1':'');
+  history.replaceState(null,'',enlaceSala(location.href,s.codigo));
+  app.innerHTML='<p style="margin-top:40vh;text-align:center">Entrando a la sala…</p>';pie('');
+  s.escuchar({
+    estado:e=>{if(!e){salir();return toast(ERRORES['no-existe'])}
+      const v=e.fase+e.num,cambia=visto!==v,antes=visto;E=e;if(cambia){soltar();visto=v;if($('menu').dataset.m!=='menu')$('menu').close()}
+      const j=yo();if(j)L.cartas=L.cartas.filter(k=>j.m.includes(k.c));
+      animar=cambia&&!!antes&&e.fase==='revela';pintar();animar=false;
+      if(cambia){scrollTo(0,0);if(antes)vibrar(e.fase==='revela'?[60,60,140]:toca()?[180,90,180]:0)}},
+    presentes:p=>{aqui=p;if(E)pintar()},conexion:ok=>{enLinea=ok;if(E)pintar()}});
+  noDormir();
+}
+const toca=()=>{const j=yo();return!!j&&(E.fase==='elige'?R.anfitrion(E)===j.id:E.fase==='juega'&&!j.lista)};
+const vibrar=p=>{try{p&&navigator.vibrate?.(p)}catch{}};
+function soltar(){L=limpio();pide=null}
+function salir(){sala?.cerrar();sala=null;central=false;E=null;soltar();$('menu').close();guardar('revancha_sala','');history.replaceState(null,'',location.pathname);inicio()}
+async function noDormir(){try{if(sala&&document.visibilityState==='visible')await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',noDormir);
+const hacer=async fn=>{try{return await sala.actuar(fn)}catch(e){mostrarError(e);return false}};
+
+// ---------- Piezas ----------
+function pie(h){const mano=$('pie').querySelector('.mano'),x=mano?.scrollLeft||0;$('pie').hidden=!h;$('pie').firstElementChild.innerHTML=h;const m=$('pie').querySelector('.mano');if(m)m.scrollLeft=x}
+const CLASE={suma:'suma',objeto:'objeto',doble:'accion',robo:'accion',quita:'accion',anula:'trampa',cambiazo:'trampa'};
+const PAL={doble:'Doble',robo:'Robar',quita:'Quitar',anula:'Anular',cambiazo:'Cambiazo'};
+const QUE={suma:k=>`Suma ${k.n} a tu total este turno.`,objeto:k=>`Se queda contigo: +${R.AJUSTES.objeto} en ${A[k.atr]}, desde este turno.`,doble:()=>'Este turno vale el doble de puntos para todos.',robo:()=>'Te llevas una carta al azar de la mano de alguien.',quita:()=>'Te llevas un objeto de la mesa de alguien.',anula:()=>'Borra la mejor carta de suma que juegue alguien.',cambiazo:()=>'Cambias tu total por el de alguien.'};
+const PREG={robo:'¿A quién le robas una carta?',quita:'¿A quién le quitas un objeto?',anula:'¿A quién le anulas su mejor carta?',cambiazo:'¿Con quién cambias el total?',alianza:'¿Quién es tu aliado? Nadie se entera hasta revelar.',veneno:'¿Quién te regala 4 puntos?',reglas:'¿A quién le anulas las cartas?'};
+const frase=c=>{const k=R.carta(c),l=D.cartas[k.tipo==='suma'?'suma'+k.n:k.tipo];return l[(k.tipo==='objeto'?k.atr:k.v)%l.length]};
+const corto=k=>k.tipo==='suma'?'+'+k.n:k.tipo==='objeto'?`+${R.AJUSTES.objeto} ${A[k.atr]}`:PAL[k.tipo];
+function cartaHTML(c,press,a='carta'){const k=R.carta(c);return`<button class="carta ${CLASE[k.tipo]}" data-a="${a}" data-c="${c}" aria-pressed="${press}" aria-label="${esc(corto(k)+'. '+frase(c))}"><span class="gordo${k.tipo==='suma'?'':' pal'}">${k.tipo==='objeto'?`+${R.AJUSTES.objeto}<br>${A[k.atr]}`:corto(k)}</span><span>${esc(frase(c))}</span></button>`}
+const cara=j=>`<img class="cara" src="${per(j).cara}" alt="">`;
+const habDe=j=>R.PERSONAJES[j.p].hab,plural=(n,s)=>`${n} ${s}${n===1?'':'s'}`;
+// Fila de una persona antes de revelar
+function filaHTML(j){
+  const at=E.atr,sinSenal=!j.bot&&!aqui.includes(j.id)&&j.id!==sala.yo,sirve=pide!==null&&j.id!==sala.yo&&!(pide==='hab'&&L.a===null&&habDe(yo())==='espere'),el=pide==='hab'?L.a===j.id:pide!==null&&L.cartas.find(k=>k.c===pide)?.a===j.id;
+  const otros=j.o.filter(c=>R.carta(c).atr!==at).map(c=>`<span class="chip objeto">${corto(R.carta(c))}</span>`).join('');
+  const est=E.fase==='juega'&&R.estrena(E,j,at),ob=at===null?0:R.objetoDe(j,at),mas=[ob?`+${ob} objeto`:'',est?`+${est} estreno`:''].filter(Boolean).join(', ');
+  const estado=sinSenal?'Sin señal':E.fase==='juega'?(j.lista?'Ya jugó':'Pensando…'):R.anfitrion(E)===j.id?'Elige el atributo':'';
+  return`<button class="fila${j.lista?' lista':''}${sirve?' sirve':''}${el?' elegido':''}" style="--c:${per(j).color}" data-a="fila" data-id="${esc(j.id)}">${cara(j)}<span><b>${esc(per(j).n)}${j.id===sala.yo?' (tú)':''}</b><small>${plural(j.pts,'punto')} · ${plural(j.m.length,'carta')}${estado?' · '+estado:''}</small>${otros||mas?`<span class="chips">${mas?`<span class="chip propio">${mas}</span>`:''}${otros}</span>`:''}</span><span class="num gordo">${at===null?'':R.base(E,j,at)}</span></button>`;
+}
+const filas=()=>`<div class="filas">${E.orden.filter(id=>!yo()||id!==sala.yo).map(id=>filaHTML(R.jugador(E,id))).join('')}</div>`;
+const invitar=()=>`<div class="qr">${qrSVG(enlace())}</div><div class="codigo gordo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
+const barra=t=>`<div class="barra"><small>${t}${yo()&&E.fase!=='fin'?`<br>Tienes ${plural(yo().pts,'punto')}`:''}${central?` · Sala <b>${sala.codigo}</b>`:''}</small><button data-a="menu">Opciones</button></div>`;
+const turno=()=>`Ronda ${E.ronda} de ${R.AJUSTES.rondas} · Turno ${E.i+1} de ${R.turnosRonda(E)}`;
+
+// ---------- Pantallas ----------
+function pintar(){
+  const j=yo(),h=E.orden.length&&E.fase!=='sala'?R.jugador(E,R.anfitrion(E)):null,color=j?per(j).color:h?per(h).color:'#f4efe6';
+  document.body.style.setProperty('--c',color);app.className=central?'central':'';
+  const corte=enLinea?'':'<div class="aviso"><span>Sin conexión. Lo que juegues se envía al volver la señal.</span></div>';
+  const[a,b]=E.fase==='sala'||(!j&&!central)?vSala():({elige:vElige,juega:vJuega,revela:vRevela,fin:vFin})[E.fase]();
+  app.innerHTML=corte+a;pie(b);
+  if($('menu').open&&$('menu').dataset.m==='menu')pintarMenu();
+}
+function vSala(){
+  const en=E.fase!=='sala',j=yo(),f=R.MINIMO-E.jug.length;
+  const pers=D.personajes.map((p,i)=>{
+    const x=E.jug.find(k=>k.p===i),mio=!!x&&x===j,libre=!x||x.bot||!aqui.includes(x.id),puede=!central&&!mio&&(en?!!x&&libre:libre&&!(j&&x&&!x.bot));
+    return`<button class="per${mio?' mio':''}${x&&!mio&&!libre||en&&!x?' ocupado':''}" style="--c:${p.color}" data-a="${puede?'soy':'ver'}" data-p="${i}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b><small>${mio?'Eres tú':x?(x.bot?'Automático':aqui.includes(x.id)?'Ya está':'Sin señal'):en?'No está jugando':'Libre'}</small></span></button>`}).join('');
+  const titulo=en?'La partida ya empezó. Toca tu personaje para recuperar tu puesto.':central?'Cada quien elige su personaje en el celular':j?`Entraste con ${esc(per(j).n)}`:'¿Quién eres?';
+  const bots=en||E.jug.length>=R.MAXIMO?'':`<button data-a="bot" style="width:100%;margin-top:10px">Agregar un rival automático</button>`,quitar=!en&&E.jug.some(x=>x.bot)?'<button class="txt" data-a="sinbots">Quitar los rivales automáticos</button>':'';
+  const lista=`<h2 style="margin-top:12px">${titulo}</h2><div class="pers">${pers}</div>${central||j?bots+quitar:''}`;
+  const iniciar=!en&&(j||central)?`<button class="pri" style="width:100%" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${plural(f,'persona')}`:`Empezar con ${E.jug.length}`}</button>`:'';
+  if(central)return[`${barra('La Revancha')}<div class="dos"><div><h2>Escaneen para entrar</h2><div class="qr">${qrSVG(enlace())}</div><div class="codigo gordo">${sala.codigo}</div></div><div>${lista}</div></div>`,iniciar];
+  return[`${volver}${lista}${en?'':`<h2>Inviten a los demás</h2>${invitar()}`}<hr class="sep"><h2>Cómo se juega</h2>${reglas()}<button class="txt" data-a="salir">Salir de la sala</button>`,iniciar];
+}
+function ausentes(){
+  const ids=(E.fase==='elige'?[R.anfitrion(E)]:E.jug.filter(j=>!j.lista).map(j=>j.id)).filter(id=>id!==sala.yo&&!aqui.includes(id)&&!R.jugador(E,id).bot);
+  return ids.length?`<div class="aviso"><span>${ids.map(nom).map(esc).join(' y ')} no ${ids.length>1?'tienen':'tiene'} señal.</span><button data-a="apurar">Seguir sin esperar</button></div>`:'';
+}
+function vElige(){
+  const h=R.jugador(E,R.anfitrion(E)),j=yo(),soy=j===h&&!!j,nueva=E.i===0&&E.num>1?`<p>Empieza la ronda ${E.ronda}: todos recuperan su habilidad.</p>`:'';
+  if(!soy)return[`${barra(turno())}<div class="atr" style="--c:${per(h).color}"><div class="gordo">Elige ${esc(per(h).n)}</div>${nueva||'<p>Está escogiendo el atributo de este turno.</p>'}</div>${ausentes()}${filas()}`,j?`<div class="guia">Ve mirando tus cartas.</div><div class="mano">${j.m.map(c=>cartaHTML(c,false,'leer')).join('')}</div>`:''];
+  const ops=A.map((a,i)=>{const r=E.jug.filter(x=>x!==h).sort((x,y)=>R.base(E,y,i)-R.base(E,x,i))[0],ya=h.usados.includes(i);
+    return`<button class="op" data-a="elegir" data-at="${i}" ${ya?'disabled':''}><span>${a}</span><span class="gordo">${R.base(E,h,i)}</span><small>${ya?'Ya lo elegiste en esta partida':`El más alto: ${esc(per(r).n)}, ${R.base(E,r,i)}${E.vistos.includes(i)?'. Ya salió en esta ronda':''}`}</small></button>`}).join('');
+  return[`${barra(turno())}<div class="atr"><div class="gordo">Tú eliges</div>${nueva}<p>¿En qué se compite? Cada atributo lo puedes elegir una sola vez en la partida.</p></div><div class="ops">${ops}</div><h2>La mesa</h2>${filas()}`,`<div class="guia">Estas son tus cartas para este turno.</div><div class="mano">${h.m.map(c=>cartaHTML(c,false,'leer')).join('')}</div>`];
+}
+function prevista(j){
+  const at=L.hab&&habDe(j)==='espere'&&L.atr!==null?L.atr:E.atr,ob=L.cartas.some(k=>{const x=R.carta(k.c);return x.tipo==='objeto'&&x.atr===at})&&!R.objetoDe(j,at)?R.AJUSTES.objeto:0;
+  return R.base(E,j,at)+ob+L.cartas.reduce((t,k)=>t+(R.carta(k.c).n||0),0)+(L.hab?({veneno:R.AJUSTES.veneno,reglas:R.AJUSTES.reglas})[habDe(j)]||0:0);
+}
+function vJuega(){
+  const h=R.jugador(E,R.anfitrion(E)),j=yo(),faltan=E.jug.filter(x=>!x.lista);
+  const cab=`${barra(turno())}<div class="atr" style="--c:${per(h).color}"><div class="gordo">${A[E.atr]}</div><p>${j===h?'Lo elegiste tú.':`Lo eligió ${esc(per(h).n)}.`} ${central?`Faltan por jugar: ${faltan.map(x=>esc(per(x).n)).join(', ')}.`:'Todos juegan en secreto.'}</p></div>${ausentes()}`;
+  if(!j)return[cab+filas(),''];
+  if(j.lista)return[cab+filas(),`<div class="guia">Listo. Falta${faltan.length>1?'n':''} ${faltan.map(x=>esc(per(x).n)).join(', ')}.</div><div class="bot uno"><button data-a="deshacer">Cambiar mi jugada</button></div>`];
+  const hb=habDe(j),sec=R.HAB_SECRETA.includes(hb),falta=L.cartas.find(k=>R.CON_RIVAL.includes(R.carta(k.c).tipo)&&!k.a),faltaH=L.hab&&(R.HAB_CON_RIVAL.includes(hb)?!L.a:hb==='espere'&&L.atr===null);
+  let g='';
+  if(pide==='hab')g=hb==='espere'?'¿A qué atributo mueves el turno?':PREG[hb]+' Tócalo arriba.';
+  else if(pide!==null)g=PREG[R.carta(pide).tipo]+' Tócalo arriba.';
+  else if(L.cartas.length){const k=L.cartas.at(-1),x=R.carta(k.c);g=esc(QUE[x.tipo](x))+(k.a?` Va para ${esc(nom(k.a))}.`:'')}
+  else g=`Tu personaje vale ${R.base(E,j,E.atr)}. Suma hasta ${R.MAX_CARTAS} cartas, o pasa para robar.`;
+  const vec=pide==='hab'&&hb==='espere'?`<div class="bot" style="grid-template-columns:1fr 1fr;margin-bottom:6px">${R.vecinos(E.atr).map(a=>`<button data-a="mover" data-at="${a}">${A[a]} (${R.base(E,j,a)})</button>`).join('')}</div>`:'';
+  const det=L.hab?(L.a?` · ${esc(nom(L.a))}`:L.atr!==null?` · ${A[L.atr]}`:''):'';
+  const hab=hb==='estreno'?'':`<button class="hab" data-a="hab" aria-pressed="${L.hab}" ${j.hab||(hb==='memoria'&&!E.pila.some(R.recuperable))?'disabled':''}><span>${esc(per(j).hab)}${det}</span><small>${j.hab?'Ya la usaste en esta ronda':sec?(L.hab?'Activada':'Usar habilidad'):E.pila.length?'Usar habilidad':'Aún no hay cartas usadas'}</small></button>`;
+  const ok=!falta&&!faltaH;
+  return[cab+filas(),`<div class="guia"><span>${g}</span></div>${vec}<div class="mano">${j.m.map(c=>cartaHTML(c,L.cartas.some(k=>k.c===c))).join('')}</div>${hab}<div class="bot"><button data-a="pasar">Pasar</button><button class="pri" data-a="jugar" ${ok?'':'disabled'}>${ok?`Jugar con ${prevista(j)}`:'Falta elegir'}</button></div>`];
+}
+function nota(n){
+  const d=esc(nom(n.de)),a=n.a?esc(nom(n.a)):'';
+  return({espere:()=>`«No, pero espere»: ${d} movió el turno a ${A[n.atr]}.`,
+    reglas:()=>n.n?`${d} le anuló las cartas a ${a} y se quedó con «${esc(frase(n.c))}» (${corto(R.carta(n.c))}).`:`${d} revisó a ${a}, pero no había jugado cartas.`,
+    anula:()=>n.c===null?`${d} quiso anular a ${a}, pero no había nada que anular.`:`${d} le anuló ${corto(R.carta(n.c))} a ${a}.`,
+    quita:()=>n.c===null?`${d} quiso quitarle un objeto a ${a}, pero no tenía.`:`${d} le quitó ${corto(R.carta(n.c))} a ${a}.`,
+    veneno:()=>`${a} le regaló ${R.AJUSTES.veneno} puntos de su total a ${d}.`,
+    cambiazo:()=>n.va?`${d} cambió su total por el de ${a}.`:`${d} quiso cambiarse con ${a}, que había pasado.`,
+    alianza:()=>n.va?`${d} se alió con ${a} y terminó ${R.AJUSTES.alianza} por encima.`:`La alianza de ${d} con ${a} no sirvió de nada.`,
+    doble:()=>`${d} hizo que el turno valiera doble.`,
+    robo:()=>n.va?`${d} le robó una carta a ${a}.`:`${d} quiso robarle a ${a}, pero no tenía cartas.`})[n.q]();
+}
+function vRevela(){
+  const r=E.res,n=r.filas.length,g=r.filas.filter(f=>f.lugar===1),cg=per(R.jugador(E,g[0]?.id)||E.jug[0]).color;
+  const fs=r.filas.map((f,i)=>{const j=R.jugador(E,f.id);if(!j)return'';
+    const partes=f.pasa?'Pasó y robó una carta':`${f.carta} de ${A[r.atr]}${f.objeto?`, +${f.objeto} objeto`:''}${f.estreno?`, +${f.estreno} estreno`:''}`;
+    const ch=f.cartas.map(k=>{const x=R.carta(k.c);return`<span class="chip ${CLASE[x.tipo]}${k.nula?' nula':''}">${corto(x)}${k.a?` → ${esc(nom(k.a))}`:''}</span>`}).join('')+(f.hab?`<span class="chip propio">${esc(per(j).hab)}${f.a?` → ${esc(nom(f.a))}`:''}</span>`:'');
+    return`<button class="fila${f.lugar===1?' primero':''}" style="--c:${per(j).color};--k:${n-i}" data-a="fila" data-id="${esc(f.id)}">${cara(j)}<span><b>${esc(per(j).n)}${j.id===sala.yo?' (tú)':''}</b><small>${partes}</small>${ch?`<span class="chips">${ch}</span>`:''}</span><span class="num gordo">${f.pasa?'':f.total}<small>${f.pts?`<span class="pts">+${f.pts}</span>`:''} ${plural(j.pts,'punto')}</small></span></button>`}).join('');
+  const ult=E.i+1>=R.turnosRonda(E),fin=ult&&E.ronda>=R.AJUSTES.rondas;
+  const t=g.length?`${g.length>1?'Ganan':'Gana'} ${g.map(f=>esc(nom(f.id))).join(' y ')}`:'Todos pasaron';
+  return[`${barra(turno())}<div class="atr" style="--c:${cg}"><div class="gordo">${t}</div><p>${A[r.atr]}${r.original!==r.atr?` (antes era ${A[r.original]})`:''}${r.doble?' · Turno doble':''}</p></div><div class="filas${animar?' revela':''}">${fs}</div>${r.notas.length?`<ul class="notas">${r.notas.map(x=>`<li>${nota(x)}</li>`).join('')}</ul>`:''}`,
+  `<button class="pri" style="width:100%" data-a="seguir">${fin?'Ver quién ganó':ult?'Empezar la ronda '+(E.ronda+1):'Siguiente turno'}</button>`];
+}
+function vFin(){
+  const g=E.ganan.map(id=>R.jugador(E,id)).filter(Boolean),j=yo(),mio=!!j&&E.ganan.includes(j.id),c=per(g[0]||E.jug[0]);
+  const t=g.length>1?`Empatan ${g.map(x=>esc(per(x).n)).join(' y ')}`:mio?'¡Ganaste!':`Gana ${esc(c.n)}`;
+  const orden=[...E.jug].sort((a,b)=>b.pts-a.pts).map(x=>`<button class="fila${E.ganan.includes(x.id)?' primero':''}" style="--c:${per(x).color}" data-a="fila" data-id="${esc(x.id)}">${cara(x)}<span><b>${esc(per(x).n)}</b><small>${plural(x.v,'partida')} ${x.v===1?'ganada':'ganadas'} hoy</small></span><span class="num gordo">${x.pts}</span></button>`).join('');
+  return[`${barra('Fin de la partida')}<div class="atr" style="--c:${c.color}"><div class="gordo">${t}</div><p>«${esc(c.frase.replace(/\.$/,''))}»</p></div><div class="${central?'dos':''}"><img class="grande" src="${c.carta}" alt="Carta de ${esc(c.n)}"><div class="filas" style="margin-top:16px">${orden}</div></div>`,
+  `<div class="bot"><button data-a="otravez">Cambiar personajes</button><button class="pri" data-a="iniciar">Pedir la revancha</button></div>`];
+}
+const abrirHoja=(h,m='')=>{$('menu').dataset.m=m;$('menu').innerHTML=h;if(!$('menu').open)$('menu').showModal();$('menu').scrollTop=0};
+const cerrarB='<button data-a="cerrar" style="width:100%;margin-top:14px">Cerrar</button>';
+const verPersonaje=p=>abrirHoja(`<img class="grande" src="${D.personajes[p].carta}" alt="Carta de ${esc(D.personajes[p].n)}. ${esc(D.personajes[p].hab)}: ${esc(D.personajes[p].que)}">${cerrarB}`);
+function pintarMenu(){
+  const faltan=E.fase==='juega'&&E.jug.some(j=>!j.lista&&j.id!==sala.yo)||E.fase==='elige'&&R.anfitrion(E)!==sala.yo;
+  abrirHoja(`<div class="barra"><b style="font-size:20px">Opciones</b><button data-a="cerrar">Cerrar</button></div>${volver}<h2>Cómo se juega</h2>${reglas()}<h2>Invitar o volver a entrar</h2>${invitar()}
+  <div class="col" style="margin-top:20px">${faltan?'<button data-a="apurar-todos">Seguir sin esperar a quienes faltan</button>':''}<button data-a="salir">${central?'Dejar de usar esta pantalla':'Salir de la partida'}</button></div>`,'menu');
+}
+
+// ---------- Toques ----------
+function tocarCarta(c){
+  const i=L.cartas.findIndex(k=>k.c===c),k=R.carta(c);
+  if(i>=0){L.cartas.splice(i,1);if(pide===c)pide=null;return pintar()}
+  if(L.cartas.length>=R.MAX_CARTAS)return toast(`Son máximo ${R.MAX_CARTAS} cartas. Toca una de las elegidas para soltarla.`);
+  L.cartas.push({c,a:null});pide=R.CON_RIVAL.includes(k.tipo)?c:null;
+  const o=E.jug.filter(j=>j.id!==sala.yo);if(pide!==null&&o.length===1){L.cartas.at(-1).a=o[0].id;pide=null}
+  pintar();
+}
+function tocarHab(j){
+  const h=habDe(j);
+  if(h==='memoria'){const cs=E.pila.filter(R.recuperable),un=cs.filter((c,i)=>cs.findIndex(x=>corto(R.carta(x))===corto(R.carta(c)))===i).sort((a,b)=>(R.carta(b).n||3)-(R.carta(a).n||3));
+    return abrirHoja(`<h2 style="margin-top:0">¿Cuál recuperas?</h2><p class="mut">Vuelve a tu mano y además robas otra.</p><div class="soltar">${un.map(c=>cartaHTML(c,false,'recuperar')).join('')}</div>${cerrarB}`)}
+  if(L.hab){L.hab=false;L.a=null;L.atr=null;if(pide==='hab')pide=null;return pintar()}
+  L.hab=true;pide='hab';const o=E.jug.filter(x=>x!==j);if(R.HAB_CON_RIVAL.includes(h)&&o.length===1){L.a=o[0].id;pide=null}
+  pintar();
+}
+function tocarFila(id){
+  const j=R.jugador(E,id);if(!j)return;
+  if(pide!==null&&id!==sala.yo&&!(pide==='hab'&&habDe(yo())==='espere')){if(pide==='hab')L.a=id;else L.cartas.find(k=>k.c===pide).a=id;pide=null;
+    const f=L.cartas.find(k=>R.CON_RIVAL.includes(R.carta(k.c).tipo)&&!k.a);if(f)pide=f.c;else if(L.hab&&R.HAB_CON_RIVAL.includes(habDe(yo()))&&!L.a)pide='hab';
+    return pintar()}
+  verPersonaje(j.p);
+}
+async function tocar(e){
+  const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.a)return;
+  const d=b.dataset,id=sala?.yo,num=E?.num;
+  switch(d.a){
+    case'crear':return crear();case'entrar':return unirse(d.cod);case'central':return usarCentral();
+    case'otra':history.replaceState(null,'',location.pathname);return inicio();
+    case'compartir':{const url=enlace();try{if(navigator.share)await navigator.share({title:'La Revancha',text:`Entra a la sala ${sala.codigo}`,url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado.')}}catch(x){if(x.name!=='AbortError')toast(url)}return}
+    case'soy':{const p=+d.p,ok=await hacer(s=>R.entrar(s,id,p,aqui));if(!ok)toast('Ese personaje ya está ocupado.');return}
+    case'ver':return verPersonaje(+d.p);
+    case'bot':return hacer(s=>{const l=D.personajes.map((_,i)=>i).filter(i=>!s.jug.some(j=>j.p===i));return l.length?R.agregarBot(s,l[Math.floor(Math.random()*l.length)]):null});
+    case'sinbots':return hacer(s=>({...s,jug:s.jug.filter(j=>!j.bot)}));
+    case'iniciar':return hacer(s=>R.iniciar(s));
+    case'otravez':return hacer(s=>R.otraVez(s));
+    case'elegir':return hacer(s=>R.elegir(s,id,+d.at));
+    case'leer':{const k=R.carta(+d.c);return toast(QUE[k.tipo](k))}
+    case'carta':return tocarCarta(+d.c);
+    case'fila':return tocarFila(d.id);
+    case'hab':return tocarHab(yo());
+    case'mover':L.atr=+d.at;pide=null;return pintar();
+    case'recuperar':$('menu').close();if(!await hacer(s=>R.recuperar(s,id,+d.c,num)))toast('Esa carta ya no está.');return;
+    case'pasar':return hacer(s=>R.jugar(s,id,{pasa:true},num));
+    case'jugar':{const l=structuredClone(L);return hacer(s=>R.jugar(s,id,l,num))}
+    case'deshacer':return hacer(s=>R.deshacer(s,id,num));
+    case'seguir':return hacer(s=>R.seguir(s,num));
+    case'apurar':{const ids=E.jug.filter(j=>!aqui.includes(j.id)&&!j.bot).map(j=>j.id);return hacer(s=>R.apurar(s,num,ids))}
+    case'apurar-todos':if(confirm('¿Seguir sin esperar? Quienes faltan pasan este turno.')){$('menu').close();const ids=E.jug.map(j=>j.id).filter(x=>x!==id||central);hacer(s=>R.apurar(s,num,ids))}return;
+    case'salir':if(!confirm(central?'¿Dejar de usar esta pantalla? La partida sigue en los celulares.':E.fase==='sala'||E.fase==='fin'||!yo()?'¿Salir de la sala?':'¿Salir de la partida? La máquina seguirá jugando por ti.'))return;
+      {const s=sala,c=central;if(!c)s.actuar(x=>R.retirar(x,id)).catch(()=>{});salir();return}
+    case'menu':return pintarMenu();
+    case'cerrar':$('menu').close();return;
+  }
+}
+for(const el of[app,$('pie'),$('menu')])el.addEventListener('click',tocar);
+
+// ---------- Arranque ----------
+function arrancar(){
+  inicio();
+  const g=leer('revancha_sala'),cod=limpiarCodigo(location.search);
+  if(g&&(!cod||cod===g))conBoton(async()=>{let s;try{s=await abrirSala(g,JUEGO)}catch(e){if(e.code==='no-existe'){guardar('revancha_sala','');if(!cod)return}throw e}central=leer('revancha_central')==='1';empezar(s)});
+}
+(async()=>{
+  const h=normal(location.hash.slice(1)),c=h||leer('revancha_clave');
+  if(h)history.replaceState(null,'',location.pathname+location.search);
+  if(!c)return puerta();
+  app.innerHTML='<p style="margin-top:40vh;text-align:center">Abriendo el juego…</p>';
+  try{if(await abrir(c))return arrancar();guardar('revancha_clave','')}catch{toast(ERRORES.red)}
+  puerta();
+})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -9,8 +9,8 @@
 //   negra: posición en NEGRAS; jugadas: [{id, c: [blancas]}]; mb / mn: mazos por repartir;
 //   prop: tarjetas escritas por los jugadores [{k: 'n' o 'b', t: texto, x: 1 si se quitó}]. En los
 //   mazos y las manos, la tarjeta propia i es el número PROPIA + i.
-import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.21.1';
-import { NEGRAS_ES, BLANCAS_ES } from './cahes.js?v=3.21.1';
+import { NEGRAS, BLANCAS } from './cahcartas.js?v=3.22.0';
+import { NEGRAS_ES, BLANCAS_ES } from './cahes.js?v=3.22.0';
 
 export const MANO = 10, MINIMO = 3, MAXIMO = 16, METAS = [5, 7, 10, 0]; // 0 = hasta acabar las cartas
 
