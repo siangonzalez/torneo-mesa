@@ -30,13 +30,14 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
 - `mesa/` — La Mesa Perfecta, juego de cartas propio para 2 a 6 personas, cada una en su celular. El inicio ya muestra el QR: prepara una sala al abrir (`mesap_previa`) y reutiliza la misma mientras nadie la use. Un iPad o computador puede ser la mesa central (`central`): muestra todo y no ocupa puesto.
 - `revancha/` — La Revancha, juego de cartas con los personajes del grupo, de 2 a 6 personas. Pide un código de acceso: los retratos, nombres y textos van cifrados en `datos.bin`. **El repositorio es público**: nunca subir esos datos ni el código sin cifrar, tampoco en pruebas, comentarios o mensajes de commit. Los originales, `cifrar.mjs` y el código están fuera del repo, en `H:\IA\video-skills\himno-mesa\cartas\juego`.
 - `js/sala.js` — **salas reutilizables**: conecta varios celulares a la misma partida por Firebase. Para un juego nuevo: `crearSala`/`abrirSala`, `escuchar`, `actuar(fn pura)`; las reglas del juego van en un módulo puro como `cah.js`. Usa sesión anónima en una app de Firebase aparte, sin tocar la sesión del torneo.
+- `js/escaner.js` — botón «Escanear el QR» y lector con la cámara para entrar a una sala (`botonEscanear`, `escanearSala`). Usa `vendor/jsQR.js` (Apache 2.0, sin modificar), que se carga solo al escanear. Todo juego nuevo con salas debe ofrecerlo junto al código.
 - `js/firebaseconfig.js` — configuración pública de Firebase compartida.
 - `database.rules.json` — reglas de RTDB (copia de las publicadas en la consola de Firebase).
 - `tests/` — `node --test`.
 
 ## Reglas al cambiar algo
 
-1. **Versión**: al publicar, subir la versión en todos los lugares a la vez: `?v=X` en `index.html`, `pa-dentro/index.html`, `cartas/index.html`, `mesa/index.html`, `revancha/index.html`, `js/sala.js`, `js/salacodigo.js`, `js/cah.js` y `js/mesa.js`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `npm test` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
+1. **Versión**: al publicar, subir la versión en todos los lugares a la vez: `?v=X` en `index.html`, `pa-dentro/index.html`, `cartas/index.html`, `mesa/index.html`, `revancha/index.html`, `js/sala.js`, `js/salacodigo.js`, `js/escaner.js`, `js/cah.js` y `js/mesa.js`, los imports de `js/app.js`, `APP_VERSION` en `sw.js` y `package.json`. `npm test` falla si no coinciden. Un módulo nuevo va también en `SHELL_FILES` de `sw.js`.
 2. **Seguridad**: todo texto del usuario pasa por `escHtml` al pintar HTML. Los nombres se pasan a los botones con `data-*` (`this.dataset.pn`), nunca dentro del string del onclick.
 3. **Nombres como llave**: el nombre del jugador es la llave en partidas, equipos, archivo, fotos, frases, baño, colecciones y anfitrión. Si se agrega un campo nuevo que guarde nombres, actualizar `renamePlayer` en `players.js` y su prueba.
 4. **Claves de Firebase**: los nombres en claves de mapas se codifican con `encodeKey` (tildes, puntos, etc.).

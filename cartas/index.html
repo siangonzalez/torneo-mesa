@@ -113,10 +113,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <dialog id="menu"></dialog>
 <dialog id="tarjetas" aria-labelledby="tarTit"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.23.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.23.0";
-import*as C from"../js/cah.js?v=3.23.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.23.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.24.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.24.0";
+import{escanearSala,botonEscanear}from"../js/escaner.js?v=3.24.0";
+import*as C from"../js/cah.js?v=3.24.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.24.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='cah';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -162,12 +163,18 @@ function inicio(){
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
   <button class="pri">${cod?'Entrar a la sala':'Crear partida'}</button></form>
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tus cartas.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
-  :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>
+  :`<hr class="sep"><h2>¿Ya hay una partida?</h2>${botonEscanear()}<form id="g" class="col" style="margin-top:14px"><div><label for="cod">Código de la sala</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>
   <hr class="sep"><h2>¿Tienes un iPad o un computador en la mesa?</h2><p class="mut">Úsalo como pantalla para todos: muestra el QR, la carta negra y los puntos, sin ocupar un puesto.</p><button data-a="mesa" style="width:100%">Usar como pantalla de la mesa</button>`}
   <hr class="sep"><h2>Tarjetas propias</h2><p class="mut">Escribe tus blancas y negras. Se guardan en este celular y entran en cada partida que juegues.</p><button type="button" data-a="tarjetas" style="width:100%">${misTarjetas().length?`Ver o crear tarjetas (${misTarjetas().length})`:'Crear tarjetas'}</button>
   <p class="mut" style="margin-top:32px">Juego original de <a href="https://cardsagainsthumanity.com">Cards Against Humanity</a>, con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">Creative Commons BY-NC-SA 2.0</a>. Adaptación gratuita y no oficial.</p>`;
   $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
   if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);if(!c)return toast('El código tiene 5 letras o números.');const n=pedirNombre();if(n)unirse(c,n)};
+}
+// Con el QR leído: si ya hay nombre entra de una; si no, queda la invitación lista para escribirlo.
+async function escanear(){
+  const q=await escanearSala();if(!q)return;
+  history.replaceState(null,'',enlaceSala(location.href,q.codigo));const n=$('nom').value.trim();if(n)guardar('salas_nombre',n);
+  inicio();if(leer('salas_nombre'))$('f').requestSubmit();else{toast('Escribe tu nombre para entrar.');$('nom').focus()}
 }
 function pedirNombre(){
   const n=cleanName($('nom').value).slice(0,20).trim();
@@ -375,6 +382,7 @@ async function tocar(e){
     case'borrar-mia':return borrarMia(+d.i);
     case'espacio':{const t=$('tt'),i=t.selectionStart,j=t.selectionEnd,v=t.value,x=(/[\p{L}\p{N},]$/u.test(v.slice(0,i))?' ':'')+'_'+(/^[\p{L}\p{N}]/u.test(v.slice(j))?' ':'');t.value=(v.slice(0,i)+x+v.slice(j)).slice(0,C.LARGO_TARJETA);t.focus();t.setSelectionRange(i+x.length,i+x.length);errorTarjeta('');return muestra()}
     case'mesa':return crear('');
+    case'escanear':return escanear();
     case'otra-sala':history.replaceState(null,'',location.pathname);return inicio();
     case'compartir':{const url=enlaceSala(location.href,sala.codigo);
       try{if(navigator.share)await navigator.share({title:'Cards Against Humanity',text:`Entra a la sala ${sala.codigo}`,url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado.')}}

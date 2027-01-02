@@ -11,7 +11,7 @@
 // Al publicar una versión nueva, actualizar APP_VERSION y que coincida con los ?v= de
 // index.html y app.js (lo comprueba tests/sw.test.js).
 
-const APP_VERSION = '3.23.0';
+const APP_VERSION = '3.24.0';
 const SHELL_CACHE = `torneo-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = 'torneo-runtime-v1';
 const V = `?v=${APP_VERSION}`;
@@ -33,6 +33,7 @@ const SHELL_FILES = [
   `js/firebaseconfig.js${V}`,
   `js/sala.js${V}`,
   `js/salacodigo.js${V}`,
+  `js/escaner.js${V}`,
   `js/vendor/qrcode.js${V}`,
   `js/cah.js${V}`,
   `js/cahcartas.js${V}`,

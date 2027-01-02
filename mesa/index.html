@@ -193,12 +193,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.23.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.23.0";
-import*as M from"../js/mesa.js?v=3.23.0";
-import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.23.0";
-import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.23.0";
-import{escHtml as esc,cleanName}from"../js/text.js?v=3.23.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.24.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.24.0";
+import{escanearSala,botonEscanear}from"../js/escaner.js?v=3.24.0";
+import*as M from"../js/mesa.js?v=3.24.0";
+import{JUEGOS,ESPECIALES}from"../js/mesacartas.js?v=3.24.0";
+import{dibujo,DE_JUEGO}from"../js/mesadibujos.js?v=3.24.0";
+import{escHtml as esc,cleanName}from"../js/text.js?v=3.24.0";
 
 const $=id=>document.getElementById(id),app=$('app'),JUEGO='mesa';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -238,7 +239,7 @@ function inicio(preparar=true){
   <form id="f" class="col"><div><label for="nom">Tu nombre</label><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(leer('salas_nombre'))}"></div>
   <button class="pri" id="ir">${cod?'Entrar a la sala':'Crear partida'}</button></form>
   ${cod?`<p class="mut" style="margin-top:12px">¿Ya estabas jugando? Escribe el mismo nombre y recuperas tu puesto.</p><button class="txt" data-a="otra-sala">Crear otra partida</button>`
-  :`<hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>`}
+  :`<hr class="sep"><h2>¿Ya hay una partida?</h2>${botonEscanear()}<form id="g" class="col" style="margin-top:14px"><div><label for="cod">Código de la sala</label><input id="cod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="5 letras o números"></div><button>Entrar con el código</button></form>`}
   <hr class="sep"><h2>¿Tienes un iPad o un computador en la mesa?</h2><p class="mut">Úsalo como pantalla para todos: muestra el QR, las mesas de cada persona y el turno, sin ocupar un puesto.</p><button data-a="central" style="width:100%">Usar como pantalla de la mesa</button>${cod?'':'</div>'}</div>
   <hr class="sep"><h2>Cómo se juega</h2>${reglas()}`;
   $('f').onsubmit=e=>{e.preventDefault();const n=pedirNombre();if(n)cod?unirse(cod,n):crear(n)};
@@ -278,6 +279,12 @@ function pintarPrevia(){
     c.innerHTML=`<h2 style="text-align:center">Escaneen para unirse</h2><div class="qr ini">${s?qrSVG(enlaceSala(location.href,cod)):previa?.falla?'No hay conexión para mostrar el QR.':'Preparando el QR…'}</div>${s?`<div class="codigo gordo">${cod}</div>`:''}<p class="mut" id="van" style="text-align:center"></p>`}
   $('van').textContent=js.length?`${previa.E.fase==='jugar'?'Ya están jugando':'Ya entraron'}: ${js.map(j=>j.n).join(', ')}`:s?'Apunta la cámara del celular al QR.':previa?.falla?'Toca «Crear partida» para intentarlo otra vez.':'';
   $('ir').textContent=js.length?'Entrar a la partida':'Crear partida';
+}
+// Con el QR leído: si ya hay nombre entra de una; si no, queda la invitación lista para escribirlo.
+async function escanear(){
+  const q=await escanearSala();if(!q)return;
+  soltarPrevia();history.replaceState(null,'',enlaceSala(location.href,q.codigo));const n=$('nom').value.trim();if(n)guardar('salas_nombre',n);
+  inicio();if(leer('salas_nombre'))$('f').requestSubmit();else{toast('Escribe tu nombre para entrar.');$('nom').focus()}
 }
 function pedirNombre(){
   const n=cleanName($('nom').value).slice(0,20).trim();
@@ -481,6 +488,7 @@ async function tocar(e){
     return;
   }
   switch(d.a){
+    case'escanear':return escanear();
     case'otra-sala':history.replaceState(null,'',location.pathname);return inicio();
     case'central':return usarCentral();
     case'compartir':{const url=enlaceSala(location.href,sala.codigo);

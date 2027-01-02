@@ -101,12 +101,13 @@ dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.23.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.23.0";
-import*as R from"../js/revancha.js?v=3.23.0";
-import{escHtml as esc}from"../js/text.js?v=3.23.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.24.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.24.0";
+import{escanearSala,botonEscanear}from"../js/escaner.js?v=3.24.0";
+import*as R from"../js/revancha.js?v=3.24.0";
+import{escHtml as esc}from"../js/text.js?v=3.24.0";
 
-const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.23.0';
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.24.0';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // D: datos descifrados; E: estado; L: jugada que se está armando; pide: qué falta elegir ('hab' o carta)
 let D=null,clave='',sala=null,E=null,aqui=[],enLinea=true,ocupado=false,central=false,L=null,pide=null,visto='',animar=false;
@@ -134,7 +135,7 @@ const volver='<a href="../" class="volver">← Torneo de Mesa</a>';
 function puerta(){
   pie('');app.className='';
   app.innerHTML=`${volver}<h1>La Revancha</h1><p>Este juego es solo para la mesa. Escribe el código de acceso.</p>
-  <form id="f" class="col"><div><label for="cl">Código de acceso</label><input id="cl" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="pri">Entrar</button></form>`;
+  <form id="f" class="col"><div><label for="cl">Código de acceso</label><input id="cl" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="pri">Entrar</button></form>${botonEscanear('O escanear el QR de la partida')?`<div style="margin-top:12px">${botonEscanear('O escanear el QR de la partida')}</div>`:''}`;
   $('f').onsubmit=e=>{e.preventDefault();const c=normal($('cl').value);if(!c)return toast('Escribe el código.');
     const b=$('f').querySelector('button');b.disabled=true;b.textContent='Abriendo…';
     abrir(c).then(ok=>{if(ok)return arrancar();toast('Ese código no es. Revísalo e intenta otra vez.');b.disabled=false;b.textContent='Entrar'},()=>{toast(ERRORES.red);b.disabled=false;b.textContent='Entrar'})};
@@ -154,9 +155,17 @@ function inicio(){
   app.innerHTML=`${volver}<h1>La Revancha</h1><p>${cod?`Te invitaron a la sala <b>${cod}</b>.`:'Cada quien entra con su carta. De 2 a 6 personas, cada una en su celular.'}</p>
   <div class="pers">${D.personajes.map(p=>`<div class="per" style="--c:${p.color}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b></span></div>`).join('')}</div>
   <div class="col" style="margin-top:16px">${cod?`<button class="pri" data-a="entrar" data-cod="${cod}">Entrar a la sala</button><button class="txt" data-a="otra">Crear otra partida</button>`
-  :`<button class="pri" data-a="crear">Crear partida</button></div><hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código de la sala</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button>Entrar a esa sala</button></form><div>`}</div>
+  :`<button class="pri" data-a="crear">Crear partida</button></div><hr class="sep"><h2>¿Ya hay una partida?</h2>${botonEscanear()}<form id="g" class="col" style="margin-top:14px"><div><label for="cod">Código de la sala</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button>Entrar a esa sala</button></form><div>`}</div>
   <hr class="sep"><h2>Cómo se juega</h2>${reglas()}<hr class="sep"><h2>¿Tienen un iPad o computador de sobra?</h2><p class="mut">Pónganlo en el centro para ver el marcador en grande. Ese aparato no juega: cada quien necesita su celular.</p><button data-a="central">Usarlo solo como marcador</button>`;
   if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);c?unirse(c):toast('El código de la sala tiene 5 letras o números.')};
+}
+// El QR de la sala también trae el código de acceso, así que sirve desde la puerta.
+async function escanear(){
+  const q=await escanearSala();if(!q)return;
+  if(D)return unirse(q.codigo);
+  history.replaceState(null,'',enlaceSala(location.href,q.codigo));
+  try{if(q.clave&&await abrir(normal(q.clave))){inicio();return unirse(q.codigo)}}catch{return toast(ERRORES.red)}
+  toast('Ese QR no trae el código de acceso. Escríbelo aquí.');
 }
 const crear=()=>conBoton(async()=>empezar(await crearSala(JUEGO,R.nueva())));
 const unirse=c=>conBoton(async()=>empezar(await abrirSala(c,JUEGO)));
@@ -332,7 +341,7 @@ async function tocar(e){
   const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.a)return;
   const d=b.dataset,id=sala?.yo,num=E?.num;
   switch(d.a){
-    case'crear':return crear();case'entrar':return unirse(d.cod);case'central':return usarCentral();
+    case'escanear':return escanear();case'crear':return crear();case'entrar':return unirse(d.cod);case'central':return usarCentral();
     case'otra':history.replaceState(null,'',location.pathname);return inicio();
     case'compartir':{const url=enlace();try{if(navigator.share)await navigator.share({title:'La Revancha',text:`Entra a la sala ${sala.codigo}`,url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado.')}}catch(x){if(x.name!=='AbortError')toast(url)}return}
     case'soy':{const p=+d.p,ok=await hacer(s=>R.entrar(s,id,p,aqui));if(!ok)toast('Ese personaje ya está ocupado.');return}
