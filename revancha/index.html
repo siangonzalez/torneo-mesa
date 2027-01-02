@@ -101,12 +101,12 @@ dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.22.0";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.0";
-import*as R from"../js/revancha.js?v=3.22.0";
-import{escHtml as esc}from"../js/text.js?v=3.22.0";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.22.1";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.1";
+import*as R from"../js/revancha.js?v=3.22.1";
+import{escHtml as esc}from"../js/text.js?v=3.22.1";
 
-const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.0';
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.1';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // D: datos descifrados; E: estado; L: jugada que se está armando; pide: qué falta elegir ('hab' o carta)
 let D=null,clave='',sala=null,E=null,aqui=[],enLinea=true,ocupado=false,central=false,L=null,pide=null,visto='',animar=false;
