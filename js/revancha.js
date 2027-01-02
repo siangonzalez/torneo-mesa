@@ -26,7 +26,18 @@ export const PERSONAJES = [
   { hab: 'estreno', at: [5, 3, 7, 2, 6, 10] },
 ];
 // Números que se pueden mover para balancear (ver tests/revancha.test.js)
-export const AJUSTES = { objeto: 2, estreno: 3, veneno: 4, alianza: 2, reglas: 3, memoria: 4, extra: 1, mano: 4, tope: 7, pasar: 1, rondas: 3 };
+export const AJUSTES = { objeto: 2, estreno: 3, veneno: 4, alianza: 2, reglas: 3, memoria: 4, extra: 1, mano: 4, tope: 7, pasar: 1, rondas: 3, segundoDeDos: 0 };
+// Con pocas personas unas habilidades pesan más que otras: se compensa al empezar.
+// Por cantidad de personas y en el orden de PERSONAJES: cartas de más o de menos, y puntos de salida.
+export const VENTAJA = {
+  2: { cartas: [0, 0, 0, 0, 0, 0], pts: [0, 4, 3, 6, 8, 5] },
+  3: { cartas: [-2, 2, 1, 1, 2, -2], pts: [0, 0, 0, 0, 0, 0] },
+  4: { cartas: [-2, 1, 0, 2, -1, 2], pts: [0, 0, 0, 0, 0, 0] },
+};
+export function ventaja(s, j) {
+  const v = VENTAJA[s.jug.length];
+  return v ? { cartas: v.cartas[j.p], pts: v.pts[j.p] - Math.min(...s.jug.map(x => v.pts[x.p])) } : { cartas: 0, pts: 0 };
+}
 export const MINIMO = 2, MAXIMO = 6, MAX_CARTAS = 2;
 
 const CUANTAS = [
@@ -115,7 +126,7 @@ export function iniciar(s, azar = Math.random) {
   const e = { ...nueva(), fase: 'elige', num: 1, ronda: 1, mazo: barajar([...MAZO.keys()], azar),
     jug: s.jug.map(j => ({ id: j.id, p: j.p, bot: j.bot, v: j.v, pts: 0, m: [], o: [], usados: [], hab: false, lista: null })) };
   e.orden = barajar(e.jug.map(j => j.id), azar);
-  e.jug.forEach(j => robar(e, j, AJUSTES.mano + 1, azar));
+  e.jug.forEach(j => { robar(e, j, AJUSTES.mano + 1 + ventaja(e, j).cartas, azar); j.pts = ventaja(e, j).pts; });
   return avanzar(e, azar);
 }
 export function otraVez(s) {
@@ -214,6 +225,8 @@ function avanzar(e, azar) {
 // ---------- Revelar ----------
 // Orden fijo: cambio de atributo → objetos → reglas y trampas que anulan → sumas → veneno →
 // cambiazo → alianza → puntos. Si empatan, gana quien tenga menos en la carta de personaje.
+// Entre dos, quedar segundo es perder: solo puntúa quien gana el turno.
+export const puntosSegundo = s => s.jug.length > 2 ? 1 : AJUSTES.segundoDeDos;
 export function resolver(e, azar = Math.random) {
   const en = e.orden.map(id => jugador(e, id)).sort((a, b) => puesto(e, a) - puesto(e, b)), notas = [], original = e.atr;
   const fila = new Map(en.map(j => [j.id, { id: j.id, pasa: !!j.lista.pasa, cartas: (j.lista.cartas || []).map(k => ({ ...k, nula: false })), hab: !!j.lista.hab, a: j.lista.a ?? null, base: 0, suma: 0, total: 0, pts: 0 }]));
@@ -254,7 +267,7 @@ export function resolver(e, azar = Math.random) {
     notas.push({ q: 'robo', de: j.id, a: k.a, va: c !== undefined });
   }
   const orden = juegan.map(j => F(j.id)).sort((a, b) => b.total - a.total || a.carta - b.carta), igual = (a, b) => a.total === b.total && a.carta === b.carta;
-  orden.forEach((f, i) => { f.lugar = i && igual(f, orden[i - 1]) ? orden[i - 1].lugar : i + 1; f.pts = f.lugar === 1 ? 2 * por : f.lugar === 2 ? por : 0; jugador(e, f.id).pts += f.pts; });
+  orden.forEach((f, i) => { f.lugar = i && igual(f, orden[i - 1]) ? orden[i - 1].lugar : i + 1; f.pts = f.lugar === 1 ? 2 * por : f.lugar === 2 ? por * puntosSegundo(e) : 0; jugador(e, f.id).pts += f.pts; });
   for (const j of en) {
     const f = F(j.id);
     f.cartas.forEach(k => { if (!k.va && (carta(k.c).tipo !== 'objeto' || k.nula)) e.pila.push(k.c); });
@@ -296,7 +309,7 @@ export function pensar(e, j, azar = Math.random) {
   // La combinación más barata que alcance; si ninguna alcanza, mejor guardar
   const opciones = [[], ...sumas.map(c => [c]), ...sumas.flatMap((c, i) => sumas.slice(i + 1).map(d => [c, d]))]
     .map(cs => ({ cs, n: cs.reduce((t, c) => t + carta(c).n, 0) })).sort((x, y) => x.n - y.n || x.cs.length - y.cs.length);
-  const gana = opciones.find(o => o.n >= falta), segunda = opciones.find(o => total + o.n >= segundo);
+  const gana = opciones.find(o => o.n >= falta), segunda = puntosSegundo(e) && opciones.find(o => total + o.n >= segundo);
   const elegida = gana || (segunda && (ultimo || segunda.n <= 4) ? segunda : null);
   if (elegida) l.cartas = elegida.cs.map(c => ({ c, a: null }));
   const cabe = () => l.cartas.length < MAX_CARTAS, pon = (c, r = null) => { if (c !== undefined && cabe()) l.cartas.push({ c, a: r }); };

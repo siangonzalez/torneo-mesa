@@ -101,12 +101,12 @@ dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.22.2";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.2";
-import*as R from"../js/revancha.js?v=3.22.2";
-import{escHtml as esc}from"../js/text.js?v=3.22.2";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.23.0";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.23.0";
+import*as R from"../js/revancha.js?v=3.23.0";
+import{escHtml as esc}from"../js/text.js?v=3.23.0";
 
-const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.2';
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.23.0';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // D: datos descifrados; E: estado; L: jugada que se está armando; pide: qué falta elegir ('hab' o carta)
 let D=null,clave='',sala=null,E=null,aqui=[],enLinea=true,ocupado=false,central=false,L=null,pide=null,visto='',animar=false;
@@ -145,7 +145,7 @@ const enlace=()=>enlaceSala(location.href,sala.codigo)+'#'+clave; // quien escan
 const reglas=()=>`<ol class="reglas"><li>Son <b>3 rondas</b>. En cada turno, una persona es la anfitriona y elige el atributo. No puede repetir uno que ya eligió.</li>
 <li>Todos juegan <b>en secreto</b> hasta 2 cartas, y su habilidad si quieren. También pueden <b>pasar</b>: no suman puntos, pero roban una carta más.</li>
 <li>Se revela a la vez. Cuenta el valor de tu personaje más tus cartas: el primero gana <b>2 puntos</b> y el segundo, <b>1</b>.</li>
-<li>Si empatan, gana quien tenga menos en su carta de personaje.</li><li>Gana quien tenga más puntos al final.</li></ol>
+<li>Si empatan, gana quien tenga menos en su carta de personaje.</li><li>Gana quien tenga más puntos al final.</li></ol><p class="mut">Se puede jugar de 2 a 6. <b>De a dos</b>, solo suma quien gana el turno: el segundo no recibe punto. Con 2, 3 o 4 personas, algunos personajes empiezan con más puntos o cartas para que quede parejo.</p>
 <h2>Las cartas</h2><ul class="reglas"><li><b>+2, +4 y +6.</b> Suman ese turno.</li><li><b>Objetos.</b> Se quedan contigo: +${R.AJUSTES.objeto} en ese atributo, desde el mismo turno.</li>
 <li><b>Doble.</b> El turno vale el doble de puntos.</li><li><b>Robar.</b> Te llevas una carta al azar de la mano de alguien.</li><li><b>Quitar.</b> Te llevas un objeto de alguien.</li><li><b>Anular.</b> Borra la mejor carta de suma de alguien.</li><li><b>Cambiazo.</b> Cambias tu total por el de alguien.</li></ul>
 <h2>Habilidades, una vez por ronda</h2><ul class="reglas">${D.personajes.map(p=>`<li><b>${esc(p.n)}: ${esc(p.hab)}.</b> ${esc(p.que)}</li>`).join('')}</ul>`;
@@ -216,6 +216,11 @@ function pintar(){
   app.innerHTML=corte+soloMira()+a;pie(b);
   if($('menu').open&&$('menu').dataset.m==='menu')pintarMenu();
 }
+// Con pocas personas, la salida se empareja (VENTAJA en revancha.js)
+function salida(){
+  const l=E.jug.map(j=>({n:`<b>${esc(per(j).n)}</b>`,...R.ventaja(E,j)})),t=[...l.filter(x=>x.pts).map(x=>`${x.n} con ${plural(x.pts,'punto')}`),...l.filter(x=>x.cartas).map(x=>`${x.n} con ${plural(R.AJUSTES.mano+x.cartas,'carta')}`)];
+  return E.jug.length>1&&t.length?`<p class="mut" style="margin-top:12px">Para que quede parejo entre ${E.jug.length}, empiezan así: ${t.join(', ')}.${l.some(x=>x.cartas)&&l.some(x=>!x.cartas)?` Los demás, con ${R.AJUSTES.mano}.`:''}</p>`:'';
+}
 function vSala(){
   const en=E.fase!=='sala',j=yo(),f=R.MINIMO-E.jug.length,gente=E.jug.some(x=>!x.bot);
   const pers=D.personajes.map((p,i)=>{
@@ -223,7 +228,7 @@ function vSala(){
     return`<button class="per${mio?' mio':''}${x&&!mio&&!libre||en&&!x?' ocupado':''}" style="--c:${p.color}" data-a="${puede?'soy':'ver'}" data-p="${i}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b><small>${mio?'Eres tú':x?(x.bot?'Automático':aqui.includes(x.id)?'Ya está':'Sin señal'):en?'No está jugando':'Libre'}</small></span></button>`}).join('');
   const titulo=en?'La partida ya empezó. Toca tu personaje para recuperar tu puesto.':central?'Cada quien elige su personaje en el celular':j?`Entraste con ${esc(per(j).n)}`:'¿Quién eres?';
   const bots=en||E.jug.length>=R.MAXIMO?'':`<button data-a="bot" style="width:100%;margin-top:10px">Agregar un rival automático</button>`,quitar=!en&&E.jug.some(x=>x.bot)?'<button class="txt" data-a="sinbots">Quitar los rivales automáticos</button>':'';
-  const lista=`<h2 style="margin-top:12px">${titulo}</h2><div class="pers">${pers}</div>${central||j?bots+quitar:''}`;
+  const lista=`<h2 style="margin-top:12px">${titulo}</h2><div class="pers">${pers}</div>${en?'':salida()}${central||j?bots+quitar:''}`;
   const iniciar=!en&&(j||central)?`<button class="pri" style="width:100%" data-a="iniciar" ${f>0||!gente?'disabled':''}>${!gente?'Falta que alguien entre con su celular':f>0?`Falta${f>1?'n':''} ${plural(f,'persona')}`:`Empezar con ${E.jug.length}`}</button>`:'';
   if(central)return[`${barra('La Revancha')}<div class="dos"><div><h2>Escaneen para entrar</h2><div class="qr">${qrSVG(enlace())}</div><div class="codigo gordo">${sala.codigo}</div></div><div>${lista}</div></div>`,iniciar];
   return[`${volver}${lista}${en?'':`<h2>Inviten a los demás</h2>${invitar()}`}<hr class="sep"><h2>Cómo se juega</h2>${reglas()}<button class="txt" data-a="salir">Salir de la sala</button>`,iniciar];

@@ -1,6 +1,6 @@
 {
   "name": "torneo-mesa",
-  "version": "3.22.2",
+  "version": "3.23.0",
   "private": true,
   "type": "module",
   "scripts": {

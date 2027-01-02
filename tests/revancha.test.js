@@ -153,3 +153,16 @@ test('los retratos y nombres solo están cifrados', () => {
   assert.ok(!/data:image\/(webp|png|jpe?g)/.test(html));
   assert.ok(readFileSync(new URL('../revancha/datos.bin', import.meta.url)).length > 100000);
 });
+
+test('de a dos solo puntúa quien gana el turno, y la salida se empareja', () => {
+  for (const ps of [[0, 4], [1, 3], [2, 5]]) {
+    let s = R.nueva(); for (const p of ps) s = R.agregarBot(s, p);
+    const v = s.jug.map(j => R.ventaja(s, j).pts);
+    assert.equal(Math.min(...v), 0);
+    s = R.iniciar(s, semilla(3));
+    while (s.fase !== 'revela') s = R.seguir(s, s.num, semilla(3));
+    assert.ok(s.res.filas.filter(f => f.lugar === 2).every(f => f.pts === 0));
+  }
+  let s = R.nueva(); for (const p of [0, 1, 2, 3, 4, 5]) s = R.agregarBot(s, p);
+  assert.ok(s.jug.every(j => R.ventaja(s, j).cartas === 0 && R.ventaja(s, j).pts === 0));
+});

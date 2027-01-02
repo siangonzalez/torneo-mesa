@@ -20,7 +20,7 @@ Sin build ni frameworks: HTML + CSS + módulos ES nativos.
   - `padentro.js` — partida guardada de Pa' Dentro (marcador por nombre, retomar, cambiar jugadores o modo, quién toma en las cartas de grupo).
   - `cah.js` — reglas de Cards Against Humanity (manos, rondas, Card Czar, puntos). `cahcartas.js` — textos de las cartas (licencia CC BY-NC-SA 2.0: con crédito y sin cobrar; agregar solo al final). `cahes.js` — la traducción, en el mismo orden y con los mismos espacios `_` (textos editados por Sian: no reescribirlos). Las tarjetas propias de los jugadores se guardan en su celular (`cah_tarjetas`) y viajan en `estado.prop` de la sala, con números desde `PROPIA`.
   - `mesa.js` — reglas de La Mesa Perfecta (mazo de 68, turnos, a qué se le puede jugar cada carta, qué contar de cada jugada). `mesacartas.js` — nombres y frases de las cartas, para editar. `mesadibujos.js` — dibujos propios en SVG. No usar nombres, arte ni textos de juegos comerciales.
-  - `revancha.js` — reglas de La Revancha (mazo de 57, rondas, jugadas secretas, habilidades, rivales automáticos). Los números para balancear están en `AJUSTES`.
+  - `revancha.js` — reglas de La Revancha (mazo de 57, rondas, jugadas secretas, habilidades, rivales automáticos). Los números para balancear están en `AJUSTES`, y la salida pareja con 2, 3 o 4 personas, en `VENTAJA`.
   - `salacodigo.js` — código de sala, enlace y QR (usa `vendor/qrcode.js`, MIT, sin modificar).
   - `quotes.js` — frases de jugadores y datos curiosos (pantalla de carga, "Dato curioso").
   - `dice.js` — SVG y valores de los dados.
