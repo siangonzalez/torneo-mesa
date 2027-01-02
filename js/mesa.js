@@ -10,7 +10,7 @@
 //   log: lo último que pasó, lo más nuevo primero (ver `contar`).
 // Las cartas son números de 0 a 67 (ver `carta`). Una «meta» es lo que se toca para jugar una
 // carta: {id, c} = el juego c de esa persona; {id} = la mesa completa de esa persona.
-import { JUEGOS, ESPECIALES } from './mesacartas.js?v=3.22.1';
+import { JUEGOS, ESPECIALES } from './mesacartas.js?v=3.22.2';
 
 export const MANO = 3, MINIMO = 2, MAXIMO = 6, COMODIN = 4, PARA_GANAR = 4;
 const CUANTOS = { cambio: 3, robo: 3, pasar: 2, bano: 1, puesto: 1 }, LOG = 15;

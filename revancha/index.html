@@ -101,12 +101,12 @@ dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="menu"></dialog>
 <script type="module">
-import{crearSala,abrirSala}from"../js/sala.js?v=3.22.1";
-import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.1";
-import*as R from"../js/revancha.js?v=3.22.1";
-import{escHtml as esc}from"../js/text.js?v=3.22.1";
+import{crearSala,abrirSala}from"../js/sala.js?v=3.22.2";
+import{limpiarCodigo,enlaceSala,qrSVG}from"../js/salacodigo.js?v=3.22.2";
+import*as R from"../js/revancha.js?v=3.22.2";
+import{escHtml as esc}from"../js/text.js?v=3.22.2";
 
-const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.1';
+const $=id=>document.getElementById(id),app=$('app'),JUEGO='revancha',DATOS='datos.bin?v=3.22.2';
 const leer=k=>{try{return localStorage.getItem(k)||''}catch{return''}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 // D: datos descifrados; E: estado; L: jugada que se está armando; pide: qué falta elegir ('hab' o carta)
 let D=null,clave='',sala=null,E=null,aqui=[],enLinea=true,ocupado=false,central=false,L=null,pide=null,visto='',animar=false;
@@ -153,9 +153,9 @@ function inicio(){
   const cod=limpiarCodigo(location.search);pie('');app.className='';document.body.style.cssText='';
   app.innerHTML=`${volver}<h1>La Revancha</h1><p>${cod?`Te invitaron a la sala <b>${cod}</b>.`:'Cada quien entra con su carta. De 2 a 6 personas, cada una en su celular.'}</p>
   <div class="pers">${D.personajes.map(p=>`<div class="per" style="--c:${p.color}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b></span></div>`).join('')}</div>
-  <div class="col" style="margin-top:16px">${cod?`<button class="pri" data-a="entrar" data-cod="${cod}">Entrar a la sala</button><button data-a="central">Usar como pantalla de la mesa</button><button class="txt" data-a="otra">Crear otra partida</button>`
-  :`<button class="pri" data-a="crear">Crear partida</button><button data-a="central">Usar este aparato como pantalla de la mesa</button></div><hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código de la sala</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button>Entrar a esa sala</button></form><div>`}</div>
-  <hr class="sep"><h2>Cómo se juega</h2>${reglas()}`;
+  <div class="col" style="margin-top:16px">${cod?`<button class="pri" data-a="entrar" data-cod="${cod}">Entrar a la sala</button><button class="txt" data-a="otra">Crear otra partida</button>`
+  :`<button class="pri" data-a="crear">Crear partida</button></div><hr class="sep"><form id="g" class="col"><div><label for="cod">¿Ya hay una partida? Escribe el código de la sala</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button>Entrar a esa sala</button></form><div>`}</div>
+  <hr class="sep"><h2>Cómo se juega</h2>${reglas()}<hr class="sep"><h2>¿Tienen un iPad o computador de sobra?</h2><p class="mut">Pónganlo en el centro para ver el marcador en grande. Ese aparato no juega: cada quien necesita su celular.</p><button data-a="central">Usarlo solo como marcador</button>`;
   if($('g'))$('g').onsubmit=e=>{e.preventDefault();const c=limpiarCodigo($('cod').value);c?unirse(c):toast('El código de la sala tiene 5 letras o números.')};
 }
 const crear=()=>conBoton(async()=>empezar(await crearSala(JUEGO,R.nueva())));
@@ -204,6 +204,7 @@ function filaHTML(j){
 const filas=()=>`<div class="filas">${E.orden.filter(id=>!yo()||id!==sala.yo).map(id=>filaHTML(R.jugador(E,id))).join('')}</div>`;
 const invitar=()=>`<div class="qr">${qrSVG(enlace())}</div><div class="codigo gordo">${sala.codigo}</div><p class="mut" style="text-align:center">Apunta la cámara del celular al QR.</p><button data-a="compartir" style="width:100%">Compartir el enlace</button>`;
 const barra=t=>`<div class="barra"><small>${t}${yo()&&E.fase!=='fin'?`<br>Tienes ${plural(yo().pts,'punto')}`:''}${central?` · Sala <b>${sala.codigo}</b>`:''}</small><button data-a="menu">Opciones</button></div>`;
+const soloMira=()=>central?`<div class="aviso"><span>Este aparato es solo el marcador. Las cartas están en los celulares.</span><button data-a="jugaraqui">Jugar en este aparato</button></div>`:'';
 const turno=()=>`Ronda ${E.ronda} de ${R.AJUSTES.rondas} · Turno ${E.i+1} de ${R.turnosRonda(E)}`;
 
 // ---------- Pantallas ----------
@@ -212,18 +213,18 @@ function pintar(){
   document.body.style.setProperty('--c',color);app.className=central?'central':'';
   const corte=enLinea?'':'<div class="aviso"><span>Sin conexión. Lo que juegues se envía al volver la señal.</span></div>';
   const[a,b]=E.fase==='sala'||(!j&&!central)?vSala():({elige:vElige,juega:vJuega,revela:vRevela,fin:vFin})[E.fase]();
-  app.innerHTML=corte+a;pie(b);
+  app.innerHTML=corte+soloMira()+a;pie(b);
   if($('menu').open&&$('menu').dataset.m==='menu')pintarMenu();
 }
 function vSala(){
-  const en=E.fase!=='sala',j=yo(),f=R.MINIMO-E.jug.length;
+  const en=E.fase!=='sala',j=yo(),f=R.MINIMO-E.jug.length,gente=E.jug.some(x=>!x.bot);
   const pers=D.personajes.map((p,i)=>{
     const x=E.jug.find(k=>k.p===i),mio=!!x&&x===j,libre=!x||x.bot||!aqui.includes(x.id),puede=!central&&!mio&&(en?!!x&&libre:libre&&!(j&&x&&!x.bot));
     return`<button class="per${mio?' mio':''}${x&&!mio&&!libre||en&&!x?' ocupado':''}" style="--c:${p.color}" data-a="${puede?'soy':'ver'}" data-p="${i}"><img src="${p.cara}" alt=""><span><b>${esc(p.n)}</b><small>${mio?'Eres tú':x?(x.bot?'Automático':aqui.includes(x.id)?'Ya está':'Sin señal'):en?'No está jugando':'Libre'}</small></span></button>`}).join('');
   const titulo=en?'La partida ya empezó. Toca tu personaje para recuperar tu puesto.':central?'Cada quien elige su personaje en el celular':j?`Entraste con ${esc(per(j).n)}`:'¿Quién eres?';
   const bots=en||E.jug.length>=R.MAXIMO?'':`<button data-a="bot" style="width:100%;margin-top:10px">Agregar un rival automático</button>`,quitar=!en&&E.jug.some(x=>x.bot)?'<button class="txt" data-a="sinbots">Quitar los rivales automáticos</button>':'';
   const lista=`<h2 style="margin-top:12px">${titulo}</h2><div class="pers">${pers}</div>${central||j?bots+quitar:''}`;
-  const iniciar=!en&&(j||central)?`<button class="pri" style="width:100%" data-a="iniciar" ${f>0?'disabled':''}>${f>0?`Falta${f>1?'n':''} ${plural(f,'persona')}`:`Empezar con ${E.jug.length}`}</button>`:'';
+  const iniciar=!en&&(j||central)?`<button class="pri" style="width:100%" data-a="iniciar" ${f>0||!gente?'disabled':''}>${!gente?'Falta que alguien entre con su celular':f>0?`Falta${f>1?'n':''} ${plural(f,'persona')}`:`Empezar con ${E.jug.length}`}</button>`:'';
   if(central)return[`${barra('La Revancha')}<div class="dos"><div><h2>Escaneen para entrar</h2><div class="qr">${qrSVG(enlace())}</div><div class="codigo gordo">${sala.codigo}</div></div><div>${lista}</div></div>`,iniciar];
   return[`${volver}${lista}${en?'':`<h2>Inviten a los demás</h2>${invitar()}`}<hr class="sep"><h2>Cómo se juega</h2>${reglas()}<button class="txt" data-a="salir">Salir de la sala</button>`,iniciar];
 }
@@ -350,6 +351,7 @@ async function tocar(e){
     case'apurar-todos':if(confirm('¿Seguir sin esperar? Quienes faltan pasan este turno.')){$('menu').close();const ids=E.jug.map(j=>j.id).filter(x=>x!==id||central);hacer(s=>R.apurar(s,num,ids))}return;
     case'salir':if(!confirm(central?'¿Dejar de usar esta pantalla? La partida sigue en los celulares.':E.fase==='sala'||E.fase==='fin'||!yo()?'¿Salir de la sala?':'¿Salir de la partida? La máquina seguirá jugando por ti.'))return;
       {const s=sala,c=central;if(!c)s.actuar(x=>R.retirar(x,id)).catch(()=>{});salir();return}
+    case'jugaraqui':central=false;guardar('revancha_central','');$('menu').close();return pintar();
     case'menu':return pintarMenu();
     case'cerrar':$('menu').close();return;
   }
